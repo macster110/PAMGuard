@@ -445,6 +445,7 @@ public class OfflineProcessPaneFX {
 				timelineStage.initOwner(owner);
 			}
 			timelineStage.setScene(scene);
+			pamViewFX.fxNodes.utilsFX.FrostUtilsFX.frostWhileShowing(timelineStage, owner);
 		}
 		timelinePane.setStreams(DataOverviewPane.findStreams());
 		timelinePane.setTimeChunks(timeChunks);

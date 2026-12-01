@@ -72,6 +72,8 @@ public class SettingsDialog<T> extends PamDialogFX<T>{
 
 		Stage stage = (Stage) this.getDialogPane().getScene().getWindow();
 		stage.toFront();
+		// frost the window behind the dialog while it is open.
+		pamViewFX.fxNodes.utilsFX.FrostUtilsFX.frostWhileShowing(stage, null);
 		
 		this.getDialogPane().getStylesheets().addAll(PamStylesManagerFX.getPamStylesManagerFX().getCurStyle().getDialogCSS());
 		
