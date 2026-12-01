@@ -155,6 +155,37 @@ public class OfflineProcessPaneFX {
 	private Runnable onCloseCallback;
 
 	/**
+	 * Index of the time chunks option in the data selection combo box.
+	 */
+	private static final int TIME_CHUNKS = TaskGroupParams.PROCESS_TME_CHUNKS;
+
+	/**
+	 * Time chunks to process when the time chunks option is selected.
+	 */
+	private ArrayList<long[]> timeChunks = new ArrayList<>();
+
+	/**
+	 * Says what time chunks will be processed.
+	 */
+	private Label timeChunkLabel;
+
+	/**
+	 * Window holding the data timeline, created when first shown.
+	 */
+	private Stage timelineStage;
+
+	/**
+	 * The data timeline.
+	 */
+	private DataOverviewPane timelinePane;
+
+	/**
+	 * Data selection combo box in the timeline window, kept in step with the one in
+	 * this pane.
+	 */
+	private ComboBox<String> timelineDataCombo;
+
+	/**
 	 * Show the offline processing dialog as a standalone window.
 	 * 
 	 * @param owner the owner window (can be null).
@@ -248,7 +279,8 @@ public class OfflineProcessPaneFX {
 				"Loaded Data: process only the data currently loaded in the viewer.\n"
 				+ "All Data: process all data in the project.\n"
 				+ "New Data: process data after the end of the last completed run.\n"
-				+ "Select Data: process data between a start and end time.");
+				+ "Select Data: process data between a start and end time.\n"
+				+ "Time Chunks: process data in time chunks added on the timeline.");
 		tip.setShowDelay(javafx.util.Duration.millis(100));
 		tip.setShowDuration(javafx.util.Duration.INDEFINITE);
 		info.setTooltip(tip);
@@ -267,12 +299,17 @@ public class OfflineProcessPaneFX {
 		dataSelRow.setAlignment(Pos.CENTER_LEFT);
 		dataSelectionCombo = new ComboBox<>();
 		dataSelectionCombo.getItems().addAll("Loaded Data", "All Data",
-				"New Data", "Select Data");
+				"New Data", "Select Data", "Time Chunks");
 		dataSelectionCombo.getSelectionModel().select(0);
 		dataSelectionCombo.setOnAction(e -> onDataSelectionChanged());
 		HBox.setHgrow(dataSelectionCombo, Priority.ALWAYS);
 		dataSelectionCombo.setMaxWidth(Double.MAX_VALUE);
-		dataSelRow.getChildren().addAll(dataSelectionCombo, createDataInfoIcon());
+		Button timelineButton = new Button();
+		timelineButton.setGraphic(pamViewFX.fxGlyphs.PamGlyphDude.createPamIcon("mdi2c-chart-timeline-variant", pamViewFX.PamGuiManagerFX.iconSize));
+		timelineButton.setTooltip(new Tooltip("Show a timeline of all the data and the data which will be processed. "
+				+ "Drag on the timeline to add time chunks to process."));
+		timelineButton.setOnAction(e -> showTimeline());
+		dataSelRow.getChildren().addAll(dataSelectionCombo, timelineButton, createDataInfoIcon());
 		content.getChildren().add(dataSelRow);
 
 		// Date selection pane (for "Select Data" option).
@@ -294,6 +331,15 @@ public class OfflineProcessPaneFX {
 		dateSelectionPane.setVisible(false);
 		dateSelectionPane.setManaged(false);
 		content.getChildren().add(dateSelectionPane);
+		startTimeField.textProperty().addListener((obs, o, n) -> updateTimeline());
+		endTimeField.textProperty().addListener((obs, o, n) -> updateTimeline());
+
+		// Time chunk summary (for the "Time Chunks" option).
+		timeChunkLabel = new Label();
+		timeChunkLabel.setWrapText(true);
+		timeChunkLabel.setVisible(false);
+		timeChunkLabel.setManaged(false);
+		content.getChildren().add(timeChunkLabel);
 
 		deleteOldDataCheck = new PamToggleSwitch("Delete old database entries");
 		deleteOldDataCheck.setTooltip(new Tooltip(
@@ -313,6 +359,161 @@ public class OfflineProcessPaneFX {
 		boolean showDates = (sel == TaskGroupParams.PROCESS_SPECIFICPERIOD);
 		dateSelectionPane.setVisible(showDates);
 		dateSelectionPane.setManaged(showDates);
+		boolean showChunks = (sel == TIME_CHUNKS);
+		timeChunkLabel.setVisible(showChunks);
+		timeChunkLabel.setManaged(showChunks);
+		updateTimeChunkLabel();
+		if (timelineDataCombo != null && timelineDataCombo.getSelectionModel().getSelectedIndex() != sel) {
+			timelineDataCombo.getSelectionModel().select(sel);
+		}
+		updateTimeline();
+	}
+
+	/**
+	 * Say how many time chunks there are.
+	 */
+	private void updateTimeChunkLabel() {
+		if (timeChunkLabel == null) {
+			return;
+		}
+		if (timeChunks.isEmpty()) {
+			timeChunkLabel.setText("No time chunks. Open the timeline and drag on it to add time chunks.");
+			timeChunkLabel.setTooltip(null);
+			return;
+		}
+		long total = 0;
+		for (long[] c : timeChunks) {
+			total += c[1] - c[0];
+		}
+		timeChunkLabel.setText(String.format("%d time chunk%s, %s in total", timeChunks.size(),
+				timeChunks.size() == 1 ? "" : "s", DataOverviewPane.formatSpan(total)));
+		StringBuilder tip = new StringBuilder();
+		for (long[] c : timeChunks) {
+			if (tip.length() > 0) {
+				tip.append("\n");
+			}
+			tip.append(PamCalendar.formatDateTime(c[0])).append(" to ").append(PamCalendar.formatDateTime(c[1]));
+		}
+		timeChunkLabel.setTooltip(new Tooltip(tip.toString()));
+	}
+
+	/**
+	 * Show the timeline of the data, creating the window the first time.
+	 */
+	private void showTimeline() {
+		if (timelineStage == null) {
+			timelinePane = new DataOverviewPane();
+			timelinePane.setOnChunksChanged((chunks) -> {
+				timeChunks = new ArrayList<>(chunks);
+				if (dataSelectionCombo.getSelectionModel().getSelectedIndex() != TIME_CHUNKS) {
+					dataSelectionCombo.getSelectionModel().select(TIME_CHUNKS);
+				}
+				onDataSelectionChanged();
+			});
+
+			timelineDataCombo = new ComboBox<>(dataSelectionCombo.getItems());
+			timelineDataCombo.setTooltip(new Tooltip("The data to process"));
+			timelineDataCombo.getSelectionModel().select(dataSelectionCombo.getSelectionModel().getSelectedIndex());
+			timelineDataCombo.setOnAction((e) -> {
+				int sel = timelineDataCombo.getSelectionModel().getSelectedIndex();
+				if (sel >= 0 && sel != dataSelectionCombo.getSelectionModel().getSelectedIndex()) {
+					dataSelectionCombo.getSelectionModel().select(sel);
+					onDataSelectionChanged();
+				}
+			});
+			Region gap = new Region();
+			gap.setMinWidth(15);
+			timelinePane.addToolBarNodes(new Label("Process"), timelineDataCombo, gap);
+
+			Scene scene = new Scene(timelinePane, 1100, 320);
+			try {
+				scene.getStylesheets().addAll(pamViewFX.PamGuiManagerFX.getInstance().getPamDialogCSS());
+			}
+			catch (Exception e) {
+				e.printStackTrace();
+			}
+			timelineStage = new Stage();
+			timelineStage.setTitle("Offline processing data");
+			Window owner = null;
+			if (stage != null) {
+				owner = stage;
+			}
+			else if (dataSelectionCombo.getScene() != null) {
+				owner = dataSelectionCombo.getScene().getWindow();
+			}
+			if (owner != null) {
+				timelineStage.initOwner(owner);
+			}
+			timelineStage.setScene(scene);
+		}
+		timelinePane.setStreams(DataOverviewPane.findStreams());
+		timelinePane.setTimeChunks(timeChunks);
+		updateTimeline();
+		timelineStage.show();
+		timelineStage.toFront();
+	}
+
+	/**
+	 * @return the timeline pane, or null if it has not been shown.
+	 */
+	public DataOverviewPane getTimelinePane() {
+		return timelinePane;
+	}
+
+	/**
+	 * Show the data which will be processed on the timeline.
+	 */
+	private void updateTimeline() {
+		if (timelinePane == null) {
+			return;
+		}
+		int choice = dataSelectionCombo.getSelectionModel().getSelectedIndex();
+		List<long[]> ranges = new ArrayList<>();
+		long[] loaded = null;
+		for (TaskGroupEntry entry : taskGroupEntries) {
+			PamDataBlock primary = entry.taskGroup.getPrimaryDataBlock();
+			if (primary == null) {
+				continue;
+			}
+			long loadedStart = primary.getCurrentViewDataStart();
+			long loadedEnd = primary.getCurrentViewDataEnd();
+			if (loaded == null && loadedEnd > loadedStart) {
+				loaded = new long[] {loadedStart, loadedEnd};
+			}
+			long mapStart = Long.MIN_VALUE;
+			long mapEnd = Long.MAX_VALUE;
+			dataMap.OfflineDataMap dataMap = primary.getPrimaryDataMap();
+			if (dataMap != null && dataMap.getNumMapPoints() > 0) {
+				mapStart = dataMap.getFirstDataTime();
+				mapEnd = dataMap.getLastDataTime();
+			}
+			switch (choice) {
+			case TaskGroupParams.PROCESS_LOADED:
+				ranges.add(new long[] {loadedStart, loadedEnd});
+				break;
+			case TaskGroupParams.PROCESS_ALL:
+				ranges.add(new long[] {mapStart, mapEnd});
+				break;
+			case TaskGroupParams.PROCESS_NEW:
+				long newStart = entry.taskGroup.getNewDataStartTime();
+				ranges.add(new long[] {newStart, mapEnd});
+				break;
+			default:
+				break;
+			}
+		}
+		if (choice == TaskGroupParams.PROCESS_SPECIFICPERIOD) {
+			long start = PamCalendar.msFromDateString(startTimeField.getText());
+			long end = PamCalendar.msFromDateString(endTimeField.getText());
+			if (start >= 0 && end > start) {
+				ranges.add(new long[] {start, end});
+			}
+		}
+		else if (choice == TIME_CHUNKS) {
+			ranges.addAll(timeChunks);
+		}
+		timelinePane.setProcessRanges(DataOverviewPane.mergeSegments(ranges), loaded);
+		timelinePane.setTimeChunks(timeChunks);
 	}
 
 	/**
@@ -436,6 +637,18 @@ public class OfflineProcessPaneFX {
 			taskGroupContainer.getChildren()
 					.add(new Label("No offline tasks available."));
 		}
+		// start with any time chunks already set for a task group.
+		for (TaskGroupEntry entry : taskGroupEntries) {
+			ArrayList<long[]> chunks = entry.taskGroup.getTaskGroupParams().timeChunks;
+			if (chunks != null && !chunks.isEmpty()) {
+				timeChunks = new ArrayList<>();
+				for (long[] c : chunks) {
+					timeChunks.add(new long[] {c[0], c[1]});
+				}
+				break;
+			}
+		}
+		updateTimeChunkLabel();
 	}
 
 	/**
@@ -514,6 +727,12 @@ public class OfflineProcessPaneFX {
 			}
 		}
 
+		if (dataChoice == TIME_CHUNKS && timeChunks.isEmpty()) {
+			showWarning("No time chunks",
+					"There are no time chunks to process. Open the timeline and drag on it to add time chunks.");
+			return false;
+		}
+
 		// Apply parameters to each existing task group.
 		for (TaskGroupEntry entry : taskGroupEntries) {
 			TaskGroupParams params = entry.taskGroup.getTaskGroupParams();
@@ -524,6 +743,12 @@ public class OfflineProcessPaneFX {
 			if (dataChoice == TaskGroupParams.PROCESS_SPECIFICPERIOD) {
 				params.startRedoDataTime = startTime;
 				params.endRedoDataTime = endTime;
+			}
+			if (dataChoice == TIME_CHUNKS) {
+				params.timeChunks = new ArrayList<>();
+				for (long[] c : timeChunks) {
+					params.timeChunks.add(new long[] {c[0], c[1]});
+				}
 			}
 
 			// Set task selection based on check boxes.
@@ -626,6 +851,9 @@ public class OfflineProcessPaneFX {
 			enableControls();
 		} else {
 			// Close: either close the dialog or invoke the callback.
+			if (timelineStage != null) {
+				timelineStage.close();
+			}
 			if (stage != null) {
 				stage.close();
 			}

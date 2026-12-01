@@ -219,6 +219,15 @@ public class OfflineTaskGroup implements PamSettings {
 	}
 
 	/**
+	 * Get the time from which the "New Data" option would process, i.e. the end
+	 * of the last completed run of the selected tasks, or the start of the data.
+	 * @return the start time in millis.
+	 */
+	public long getNewDataStartTime() {
+		return getPreviousEndTime();
+	}
+
+	/**
 	 * Look in the database to get the previous end time for all tasks. if
 	 * it doesn't exist, then take the map start time. 
 	 * @return
