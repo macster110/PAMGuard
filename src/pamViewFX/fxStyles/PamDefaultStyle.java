@@ -328,4 +328,16 @@ public class PamDefaultStyle {
 		return new ArrayList<String>();
 	}
 
+	/**
+	 * Style sheets for the scene of a window which has no style sheets of its own,
+	 * neither on its scene nor on its root, when it is shown (e.g. a plain alert).
+	 * For a style whose user agent style sheet doesn't give such windows the right
+	 * look by itself. Only used by the JavaFX GUI.
+	 *
+	 * @return style sheet URLs, possibly empty.
+	 */
+	public ArrayList<String> getUnstyledWindowStylesheets() {
+		return new ArrayList<String>();
+	}
+
 }

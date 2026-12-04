@@ -91,6 +91,52 @@ public class PamStylesManagerFX {
 	public static final String AXIS_PANE_STYLE_CLASS = "pam-axis-pane";
 
 	/**
+	 * The themes the JavaFX GUI can use.
+	 */
+	public enum FXTheme {
+
+		/**
+		 * Matches the FlatLaf look and feel of the Swing GUI - see
+		 * {@link PamFlatLafStyle}.
+		 */
+		FLATLAF,
+
+		/**
+		 * The AtlantaFX Primer theme - see {@link PamAtlantaStyle}.
+		 */
+		ATLANTA
+	}
+
+	/**
+	 * The theme of the JavaFX GUI. Hard coded: change it to {@link FXTheme#ATLANTA}
+	 * to go back to the AtlantaFX Primer theme. Doesn't affect the Swing GUI.
+	 */
+	public static final FXTheme FX_THEME = FXTheme.FLATLAF;
+
+	/**
+	 * Make a new instance of the style the JavaFX GUI uses (see {@link #FX_THEME}).
+	 *
+	 * @return the JavaFX GUI style.
+	 */
+	public static PamDefaultStyle createFXStyle() {
+		switch (FX_THEME) {
+		case ATLANTA:
+			return new PamAtlantaStyle();
+		case FLATLAF:
+		default:
+			return new PamFlatLafStyle();
+		}
+	}
+
+	/**
+	 * @return true if the JavaFX GUI uses the AtlantaFX theme (see
+	 *         {@link #FX_THEME}).
+	 */
+	public static boolean isAtlantaTheme() {
+		return FX_THEME == FXTheme.ATLANTA;
+	}
+
+	/**
 	 * Singleton instance of the style manager
 	 */
 	private static PamStylesManagerFX singleInstance = null;
@@ -252,6 +298,7 @@ public class PamStylesManagerFX {
 		}
 		List<String> old = windowSheets;
 		windowSheets = curStyle.getWindowStylesheets();
+		unstyledWindowSheets = curStyle.getUnstyledWindowStylesheets();
 		for (javafx.stage.Window window : new ArrayList<javafx.stage.Window>(javafx.stage.Window.getWindows())) {
 			styleWindow(window, old);
 		}
@@ -268,6 +315,47 @@ public class PamStylesManagerFX {
 	}
 
 	/**
+	 * The style sheets last given to windows with no style sheets of their own (see
+	 * {@link PamDefaultStyle#getUnstyledWindowStylesheets()}).
+	 */
+	private List<String> unstyledWindowSheets = new ArrayList<String>();
+
+	/**
+	 * Key in a scene's properties marking that it was given the unstyled window
+	 * style sheets, and holding the list it was given.
+	 */
+	private static final String UNSTYLED_WINDOW_KEY = "pamguard.unstyledWindowSheets";
+
+	/**
+	 * Give a window which has no style sheets of its own (a plain alert, say) the
+	 * current style's sheets for such windows, or update them if it was given them
+	 * before. Pop up windows (menus, tool tips) are left alone: they take their
+	 * style from the node which owns them.
+	 */
+	@SuppressWarnings("unchecked")
+	private void styleUnstyledWindow(javafx.stage.Window window, Scene scene) {
+		if (!(window instanceof javafx.stage.Stage)) {
+			return;
+		}
+		Object given = scene.getProperties().get(UNSTYLED_WINDOW_KEY);
+		if (given instanceof List) {
+			scene.getStylesheets().removeAll((List<String>) given);
+		}
+		else if (!scene.getStylesheets().isEmpty()
+				|| (scene.getRoot() != null && !scene.getRoot().getStylesheets().isEmpty())) {
+			// it has a style of its own
+			return;
+		}
+		if (unstyledWindowSheets.isEmpty()) {
+			scene.getProperties().remove(UNSTYLED_WINDOW_KEY);
+			return;
+		}
+		List<String> sheets = new ArrayList<String>(unstyledWindowSheets);
+		scene.getStylesheets().addAll(0, sheets);
+		scene.getProperties().put(UNSTYLED_WINDOW_KEY, sheets);
+	}
+
+	/**
 	 * Swap the window style sheets on one window's scene.
 	 */
 	private void styleWindow(javafx.stage.Window window, List<String> oldSheets) {
@@ -275,6 +363,7 @@ public class PamStylesManagerFX {
 		if (scene == null) {
 			return;
 		}
+		styleUnstyledWindow(window, scene);
 		if (oldSheets != null) {
 			scene.getStylesheets().removeAll(oldSheets);
 		}

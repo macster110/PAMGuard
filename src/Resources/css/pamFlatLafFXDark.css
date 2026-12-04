@@ -1,0 +1,10 @@
+/*
+ * pamFlatLafFXDark.css
+ *
+ * Dark scheme values for pamFlatLafFX.css (the JavaFX GUI FlatLaf theme). Goes
+ * after it. Only the colours which can't simply follow the -flat-* palette need
+ * redeclaring: JavaFX CSS can't add transparency to a looked-up colour.
+ */
+.root, .gui-css-root {
+    -fx-darkbackground-trans: rgba(60,63,65,0.92);
+}

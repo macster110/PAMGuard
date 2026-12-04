@@ -14,7 +14,6 @@ import javafx.scene.layout.HBox;
 import pamViewFX.fxNodes.PamBorderPane;
 import pamViewFX.fxNodes.PamButton;
 import pamViewFX.fxNodes.utilityPanes.PamToggleSwitch;
-import pamViewFX.fxStyles.PamAtlantaStyle;
 import pamViewFX.fxStyles.PamDefaultStyle;
 import pamViewFX.fxStyles.PamStylesManagerFX;
 
@@ -72,7 +71,7 @@ public class PamLauncherPane extends PamBorderPane {
 //				Platform.runLater(()->{
 //			        Application.setUserAgentStylesheet(new PrimerDark().getUserAgentStylesheet());
 //		        });
-				PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(new PamAtlantaStyle());
+				PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(PamStylesManagerFX.createFXStyle());
 		        this.getStylesheets().addAll(PamStylesManagerFX.getPamStylesManagerFX().getCurStyle().getDialogCSS());
 		        this.setStyle("-fx-background-color: -fx-darkbackground");
 			}
@@ -96,7 +95,7 @@ public class PamLauncherPane extends PamBorderPane {
 		this.getStylesheets().clear();
 
 		if (PAMGuardFX) {
-			PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(new PamAtlantaStyle());
+			PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(PamStylesManagerFX.createFXStyle());
 	        this.getStylesheets().addAll(PamStylesManagerFX.getPamStylesManagerFX().getCurStyle().getDialogCSS());
 	        this.setStyle("-fx-background-color: -fx-darkbackground");
 		}

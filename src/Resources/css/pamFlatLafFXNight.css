@@ -1,0 +1,13 @@
+/*
+ * pamFlatLafFXNight.css
+ *
+ * Night (red on black) scheme values for pamFlatLafFX.css. Goes after
+ * pamFlatLafFXDark.css.
+ */
+.root, .gui-css-root {
+    -fx-darkbackground-trans: rgba(28,28,28,0.92);
+}
+
+#module-pane .ikonli-font-icon {
+    -fx-icon-color: #1c1c1c;
+}
