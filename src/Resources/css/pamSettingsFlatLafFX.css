@@ -1,0 +1,27 @@
+/*
+ * pamSettingsFlatLafFX.css
+ *
+ * Sliding settings panes of the JavaFX GUI FlatLaf theme (pamViewFX.fxStyles.
+ * PamFlatLafStyle). Goes after pamSettingsFlatLaf.css. Declares, on '*' like the
+ * palette of that sheet, the AtlantaFX colour names some JavaFX GUI panes use in
+ * inline styles (e.g. the module list of the data model, DataModelModulePane),
+ * as aliases of the FlatLaf palette. Only the JavaFX GUI uses this sheet.
+ */
+* {
+    -color-bg-default:       -flat-background;
+    -color-bg-subtle:        -flat-component-background;
+    -color-bg-inset:         -flat-pressed;
+    -color-fg-default:       -flat-foreground;
+    -color-fg-muted:         -flat-disabled-foreground;
+    -color-fg-emphasis:      -flat-component-background;
+    -color-border-default:   -flat-border;
+    -color-border-muted:     -flat-separator;
+    -color-accent-emphasis:  -flat-accent;
+    -color-accent-fg:        -flat-link;
+    -color-accent-6:         -flat-accent;
+    -color-base-6:           -flat-selected;
+    -color-neutral-muted:    -flat-menu-hover;
+    -fx-plotbackground:      -pam-plot-background;
+    -fx-highlight_settings:        -flat-accent;
+    -fx-highlight_border_settings: -flat-accent;
+}

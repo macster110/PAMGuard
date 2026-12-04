@@ -1,0 +1,383 @@
+/*
+ * pamFlatLafFX.css
+ *
+ * The PAMGuard specific additions for the JavaFX GUI when it uses the FlatLaf
+ * theme (pamViewFX.fxStyles.PamFlatLafStyle). It is the FlatLaf counterpart of
+ * primer-pamguard.css, which does the same job for the AtlantaFX Primer theme.
+ *
+ * Only the JavaFX GUI uses this sheet. JavaFX panes inside the Swing GUI use
+ * PamDefaultStyle, which never adds it, so nothing here changes Swing.
+ *
+ * It goes AFTER pamFlatLafLight.css (and pamFlatLafDark.css / pamFlatLafNight.css
+ * in the dark schemes), which bring every ordinary control. All this sheet adds
+ * is
+ *
+ *   1. the PAMGuard colour names (-fx-darkbackground etc.) and the handful of
+ *      AtlantaFX colour names which PAMGuard code sets in inline styles, as
+ *      aliases of the FlatLaf palette, so they follow the Light, Dark and Night
+ *      schemes without being redeclared, and
+ *   2. the PAMGuard furniture of the JavaFX GUI - hiding pane buttons, pop overs,
+ *      the acoustic scroller, the module tool tips - which the FlatLaf sheets
+ *      were never asked to style because the Swing GUI doesn't have them.
+ *
+ * The sliding settings panes get their furniture from pamSettingsFlatLaf.css as
+ * in the Swing GUI.
+ */
+
+.root, .gui-css-root {
+    /* ---- legacy PAMGuard colour names ---- */
+    -fx-pambackground:        -flat-background;
+    -fx-darkbackground:       -flat-background;
+    -fx-darkbackground2:      -flat-component-background;
+    -fx-darkbackground-trans: rgba(242,242,242,0.93);
+    -fx-plotbackground:       -pam-plot-background;
+    -fx-highlight:            -flat-selected;
+    -fx-highlight_border:     -flat-focused-border;
+    -fx-text:                 -flat-foreground;
+    -fx-border_col:           -flat-border;
+    -fx-border_color:         -flat-border;
+    -fx-highlight_settings:        -flat-accent;
+    -fx-highlight_border_settings: -flat-accent;
+
+    /* ---- AtlantaFX (Primer) names used in inline styles in the Java code
+            (e.g. DataModelModulePane, PamGuiFX). Without these JavaFX logs
+            "Could not resolve" warnings and paints nothing. ---- */
+    -color-bg-default:       -flat-background;
+    -color-bg-subtle:        -flat-component-background;
+    -color-bg-inset:         -flat-pressed;
+    -color-fg-default:       -flat-foreground;
+    -color-fg-muted:         -flat-disabled-foreground;
+    -color-fg-emphasis:      -flat-component-background;
+    -color-border-default:   -flat-border;
+    -color-border-muted:     -flat-separator;
+    -color-accent-emphasis:  -flat-accent;
+    -color-accent-fg:        -flat-link;
+    -color-accent-6:         -flat-accent;
+    -color-base-6:           -flat-selected;
+    -color-neutral-muted:    -flat-menu-hover;
+}
+
+
+/*******************************************************************************
+ *  Panes                                                                      *
+ ******************************************************************************/
+
+.pane {
+    -fx-background-color: -fx-darkbackground;
+}
+
+.pane-trans {
+    -fx-background-color: -fx-darkbackground-trans;
+}
+
+.pane-opaque {
+    -fx-background-color: -fx-pambackground;
+}
+
+.pane-plot {
+    -fx-background-color: -fx-plotbackground;
+}
+
+.scroll-pane-dark,
+.scroll-pane-dark > .viewport {
+    -fx-background: -fx-darkbackground;
+    -fx-background-color: -fx-darkbackground;
+}
+
+#module-pane .ikonli-font-icon {
+    -fx-icon-color: black;
+}
+
+
+/*******************************************************************************
+ *  Labels, validation and charts                                              *
+ ******************************************************************************/
+
+#label-title1 {
+    -fx-font-weight: bold;
+    -fx-font-size: 14pt;
+}
+
+#label-title2 {
+    -fx-font-weight: bold;
+    -fx-font-size: 13pt;
+}
+
+.validatorfx-error {
+    -fx-text-fill: rgb(164, 0, 0);
+}
+
+.validatorfx-warning {
+    -fx-text-fill: rgb(196, 160, 0);
+}
+
+.thin-chart .chart-series-line {
+    -fx-stroke-width: 1px;
+}
+
+
+/*******************************************************************************
+ *  Hiding pane buttons. "right" means the button points right, i.e. it closes   *
+ *  a hiding pane on the right hand side of the screen. Corners are given       *
+ *  top-left, top-right, bottom-right, bottom-left.                            *
+ ******************************************************************************/
+
+.close-button-right {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 0 10 10 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 0 10 10 0;
+}
+
+.close-button-left {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 10 0 0 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10 0 0 10;
+}
+
+.close-button-top {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 10 10 0 0;
+    -fx-border-color: transparent;
+    -fx-border-radius: 10 10 0 0;
+}
+
+.close-button-bottom {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 0 0 10 10;
+    -fx-border-color: transparent;
+    -fx-border-radius: 0 0 10 10;
+}
+
+.close-button-bottom-trans,
+.close-button-left-trans,
+.close-button-right-trans,
+.square-button-trans {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.close-button-bottom-trans {
+    -fx-background-radius: 0 0 10 10;
+    -fx-border-radius: 0 0 10 10;
+}
+
+.close-button-left-trans {
+    -fx-background-radius: 10 0 0 10;
+    -fx-border-radius: 10 0 0 10;
+}
+
+.close-button-right-trans {
+    -fx-background-radius: 0 10 10 0;
+    -fx-border-radius: 0 10 10 0;
+}
+
+.close-button-bottom-trans:hover,
+.close-button-left-trans:hover,
+.close-button-right-trans:hover,
+.square-button-trans:hover {
+    -fx-background-color: -flat-hover;
+}
+
+.close-button-bottom-trans:armed,
+.close-button-left-trans:armed,
+.close-button-right-trans:armed,
+.square-button-trans:armed {
+    -fx-background-color: -flat-pressed;
+}
+
+.square-button,
+.square-button-trans {
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
+.module-hide-top {
+    -fx-border-color: transparent;
+    -fx-background-radius: 5 5 0 0;
+    -fx-border-radius: 5 5 0 0;
+}
+
+.module-hide-bottom {
+    -fx-border-color: transparent;
+    -fx-background-radius: 0 0 5 5;
+    -fx-border-radius: 0 0 5 5;
+}
+
+.delete-button:hover {
+    -fx-background-color: #a34343, #7a2c2c;
+}
+
+#hide-tab,
+#show-tab {
+    -fx-background-color: transparent;
+    -fx-border-color: -flat-border;
+    -fx-border-radius: 5 5 0 0;
+    -fx-background-radius: 5 5 0 0;
+}
+
+#hide-tab-highlight {
+    -fx-background-color: -flat-hover;
+    -fx-border-color: -flat-focused-border;
+    -fx-border-radius: 5 5 0 0;
+    -fx-background-radius: 5 5 0 0;
+}
+
+
+/*******************************************************************************
+ *  Pop over (ControlsFX)                                                      *
+ ******************************************************************************/
+
+.popover {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+}
+
+.popover > .content {
+    -fx-background-color: -fx-darkbackground;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 0;
+}
+
+.popover > .arrow {
+    -fx-background-color: -fx-darkbackground;
+}
+
+/* the border path also paints the arrow */
+.popover > .border {
+    -fx-stroke: -flat-border;
+    -fx-stroke-width: 0.5;
+    -fx-fill: -fx-darkbackground;
+}
+
+
+/*******************************************************************************
+ *  Internal pane (pamViewFX.fxNodes.internal)                                 *
+ ******************************************************************************/
+
+.circle-internal {
+    -fx-fill: -fx-highlight_settings;
+    -fx-stroke: -fx-highlight_border_settings;
+    -fx-stroke-width: 2;
+}
+
+.line-internal {
+    -fx-fill: -fx-highlight_border_settings;
+    -fx-stroke: -fx-highlight_border_settings;
+    -fx-stroke-width: 3;
+    -fx-stroke-dash-array: 3.0 7.0 3.0 7.0;
+}
+
+.button-internal {
+    -fx-background-color: -fx-highlight_settings;
+    -fx-border-color: -fx-highlight_border_settings;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+}
+
+.button-internal:hover {
+    -fx-background-color: -flat-accent2;
+}
+
+
+/*******************************************************************************
+ *  Dialogs                                                                    *
+ ******************************************************************************/
+
+.dialog-pane > .content {
+    -fx-padding: 0;
+}
+
+
+/*******************************************************************************
+ *  Acoustic scroller (the time scroller under the time display). The colours   *
+ *  are the -pam-scroller-* names of the FlatLaf palette.                       *
+ ******************************************************************************/
+
+.pam-scroller-body {
+    -fx-background-color: -pam-scroller-body;
+}
+
+.pam-scroller-handle {
+    -fx-background-color: -pam-scroller-handle;
+}
+
+.pam-scroller-grip {
+    -fx-stroke: -pam-scroller-grip;
+}
+
+.pam-scroller-drag-icon {
+    -fx-background-color: -pam-scroller-handle;
+    -fx-background-radius: 3;
+}
+
+.pam-scroller-drag-glyph {
+    -fx-icon-color: -pam-scroller-grip;
+}
+
+
+/*******************************************************************************
+ *  Time display advanced pop up menu (TDMenuPane)                             *
+ ******************************************************************************/
+
+.pam-menu-pane {
+    -fx-background-color: -flat-background;
+}
+
+.pam-menu-pane .label,
+.pam-menu-pane .button,
+.pam-menu-pane .toggle-button {
+    -fx-text-fill: -flat-foreground;
+}
+
+.pam-menu-pane .button,
+.pam-menu-pane .toggle-button,
+.pam-menu-pane .menu-button,
+.pam-menu-pane .split-menu-button {
+    -fx-alignment: center-left;
+}
+
+.pam-menu-pane .icon-button {
+    -fx-alignment: center;
+}
+
+
+/*******************************************************************************
+ *  Module tool tips in the data model (ModuleToolTipFactory). FlatLaf style:   *
+ *  ToolTip.background with a thin border, fully opaque.                       *
+ ******************************************************************************/
+
+.tooltip.module-tooltip {
+    -fx-opacity: 1;
+    -fx-background-color: -flat-border, -flat-component-background;
+    -fx-background-insets: 0, 1px;
+    -fx-background-radius: 4px, 3px;
+    -fx-padding: 10px 12px 10px 12px;
+    -fx-effect: dropshadow(three-pass-box, rgba(0, 0, 0, 0.30), 8px, 0.2, 0, 2);
+}
+
+.tooltip.module-tooltip .label {
+    -fx-text-fill: -flat-foreground;
+}
+
+.tooltip.module-tooltip .module-tooltip-title {
+    -fx-font-weight: bold;
+    -fx-font-size: 1.15em;
+}
+
+.tooltip.module-tooltip .module-tooltip-subtitle,
+.tooltip.module-tooltip .module-tooltip-key,
+.tooltip.module-tooltip .module-tooltip-hint {
+    -fx-text-fill: -flat-disabled-foreground;
+}
+
+.tooltip.module-tooltip .module-tooltip-key {
+    -fx-font-weight: bold;
+}
+
+.tooltip.module-tooltip .module-tooltip-hint {
+    -fx-font-style: italic;
+}

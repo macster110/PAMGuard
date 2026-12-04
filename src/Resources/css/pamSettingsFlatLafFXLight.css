@@ -1,0 +1,47 @@
+/*
+ * pamSettingsFlatLafFXLight.css
+ *
+ * Light colour mode of the JavaFX GUI FlatLaf theme (pamViewFX.fxStyles.
+ * PamFlatLafStyle with FXColourMode.LIGHT): makes the sliding settings panes
+ * light. Goes after pamFlatLafLight.css + pamSettingsFlatLaf.css, and repoints
+ * the palette that pamSettingsFlatLaf.css declares on '*' (see its header for
+ * why it has to be '*') to the FlatLaf Light values of pamFlatLafLight.css -
+ * keep the two in step. Only the JavaFX GUI uses this sheet; the sliding panes
+ * of the Swing GUI stay dark.
+ */
+
+* {
+    -flat-background:            #f2f2f2;
+    -flat-foreground:            #000000;
+    -flat-disabled-foreground:   #8c8c8c;
+    -flat-component-background:  #ffffff;
+    -flat-border:                #c2c2c2;
+    -flat-disabled-border:       #cecece;
+    -flat-focus:                 #98c2ea;
+    -flat-focused-border:        #89afd3;
+    -flat-accent:                #2675bf;
+    -flat-accent2:               #2385e2;
+    -flat-checkmark:             #4e9de8;
+    -flat-underline:             #3c83c5;
+    -flat-link:                  #236db2;
+    -flat-selection-inactive:    #d3d3d3;
+    -flat-separator:             #cdcdcd;
+    -flat-icon:                  #b1b1b1;
+    -flat-arrow:                 #666666;
+    -flat-hover:                 #f7f7f7;   /* Button.hoverBackground: darken(#fff,3%)   */
+    -flat-pressed:               #e6e6e6;   /* Button.pressedBackground: darken(#fff,10%) */
+    -flat-selected:              #cccccc;   /* ToggleButton.selectedBackground            */
+    -flat-menu-hover:            #e6e6e6;
+
+    -fx-faint-focus-color:       #98c2ea44;
+
+    /* ---- plot furniture (cf. pamFlatLafLight.css) ---- */
+    -pam-plot-background:  #ffffff;
+    -pam-scroller-body:    rgba(70,70,70,0.45);
+    -pam-scroller-handle:  rgba(40,40,40,0.75);
+    -pam-scroller-grip:    rgba(235,235,235,0.9);
+
+    /* ---- legacy PAMGuard names which are literals rather than aliases ---- */
+    -fx-darkbackground-trans: rgba(242,242,242,0.93);
+    -fx-icon_col: #4d4d4d;
+}

@@ -74,7 +74,6 @@ import pamViewFX.fxNodes.pamDialogFX.PamDialogFX;
 import pamViewFX.fxNodes.pamDialogFX.PamSettingsDialogFX;
 import pamViewFX.fxNodes.utilityPanes.SettingsDialog;
 import pamViewFX.fxSettingsPanes.StorageOptionsPane;
-import pamViewFX.fxStyles.PamAtlantaStyle;
 import pamViewFX.fxStyles.PamDefaultStyle;
 import pamViewFX.fxStyles.PamStylesManagerFX;
 import PamController.pamWizard.PamAutoConfigUtils;
@@ -218,7 +217,7 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 	 */
 	private void start(Stage primaryStage) {
 
-		PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(new PamAtlantaStyle());
+		PamStylesManagerFX.getPamStylesManagerFX().setCurStyle(PamStylesManagerFX.createFXStyle());
 
 		//add stage
 		stages.add(primaryView = new PamGuiFX(primaryStage, this)); 
