@@ -206,11 +206,20 @@ public class PamTabPaneSkin extends TabPaneSkin {
 			StackPane contentArea = (StackPane) node;
 			Insets currentPadding = contentArea.getPadding();
 			if (currentPadding.getTop() != toolbarHeight) {
-				contentArea.setPadding(new Insets(
+				/*
+				 * Set as an inline style rather than with setPadding(). A value set in
+				 * code only beats the user agent style sheet: a style sheet added to
+				 * the scene which sets the content area padding (the FlatLaf sheets do)
+				 * resets it on the next CSS pass, and the tab content then runs up
+				 * underneath the toolbar. An inline style beats every style sheet.
+				 */
+				contentArea.setStyle(String.format(java.util.Locale.ROOT, 
+						"-fx-padding: %.1f %.1f %.1f %.1f;", 
 						toolbarHeight, 
 						currentPadding.getRight(), 
 						currentPadding.getBottom(), 
 						currentPadding.getLeft()));
+				contentArea.applyCss();
 			}
 		}
 		
