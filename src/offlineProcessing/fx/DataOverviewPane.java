@@ -361,6 +361,11 @@ public class DataOverviewPane extends PamBorderPane {
 					Iterator<OfflineDataMapPoint> it = dataMap.getListIterator();
 					while (it.hasNext()) {
 						OfflineDataMapPoint pt = it.next();
+						if (!isValidTime(pt.getStartTime()) || !isValidTime(pt.getEndTime())) {
+							// spurious points (e.g. a data unit at time 0) would stretch the
+							// timeline back to 1970.
+							continue;
+						}
 						segments.add(new long[] { pt.getStartTime(), pt.getEndTime(), pt.getNDatas() });
 					}
 				}
@@ -379,6 +384,22 @@ public class DataOverviewPane extends PamBorderPane {
 		}
 		found.add(0, new TimelineStream(DATA_PRESENT, mergeSegments(all), null, null));
 		return found;
+	}
+
+	/**
+	 * Earliest time shown on the timeline, 1 Jan 1980. Data map points before this
+	 * are taken to be spurious (often a data unit at time 0).
+	 */
+	public static final long MIN_VALID_TIME = 315532800000L;
+
+	/**
+	 * Check a time is a plausible data time, i.e. not before 1980.
+	 * 
+	 * @param timeMillis - the time in millis.
+	 * @return true if the time can be shown.
+	 */
+	public static boolean isValidTime(long timeMillis) {
+		return timeMillis >= MIN_VALID_TIME && timeMillis < Long.MAX_VALUE;
 	}
 
 	/**
@@ -419,6 +440,9 @@ public class DataOverviewPane extends PamBorderPane {
 		dataEnd = Long.MIN_VALUE;
 		for (TimelineStream s : streams) {
 			for (long[] seg : s.segments) {
+				if (!isValidTime(seg[0]) || !isValidTime(seg[1])) {
+					continue;
+				}
 				dataStart = Math.min(dataStart, seg[0]);
 				dataEnd = Math.max(dataEnd, seg[1]);
 			}

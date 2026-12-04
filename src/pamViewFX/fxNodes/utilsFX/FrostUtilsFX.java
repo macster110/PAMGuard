@@ -48,6 +48,9 @@ public class FrostUtilsFX {
 	 *               main PAMGuard window is used.
 	 */
 	public static void frostWhileShowing(Window dialog, Window owner) {
+		if (!isFrostSupported()) {
+			return;
+		}
 		dialog.showingProperty().addListener((obs, wasShowing, showing) -> {
 			Window target = owner;
 			if (target == null && dialog instanceof javafx.stage.Stage) {
@@ -65,6 +68,21 @@ public class FrostUtilsFX {
 				unfrost(target.getScene().getRoot());
 			}
 		});
+	}
+
+	/**
+	 * Check whether frosting can be used. It is off on Linux, where the main
+	 * window resized whenever a dialog frosted it. Set the system property
+	 * pamguard.frost to true or false to override this.
+	 * 
+	 * @return true if windows can be frosted.
+	 */
+	public static boolean isFrostSupported() {
+		String prop = System.getProperty("pamguard.frost");
+		if (prop != null) {
+			return Boolean.parseBoolean(prop);
+		}
+		return !System.getProperty("os.name", "").toLowerCase().contains("linux");
 	}
 
 	/**
