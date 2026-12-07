@@ -205,22 +205,11 @@ public class PamTabPaneSkin extends TabPaneSkin {
 			}
 			StackPane contentArea = (StackPane) node;
 			Insets currentPadding = contentArea.getPadding();
-			if (currentPadding.getTop() != toolbarHeight) {
-				/*
-				 * Set as an inline style rather than with setPadding(). A value set in
-				 * code only beats the user agent style sheet: a style sheet added to
-				 * the scene which sets the content area padding (the FlatLaf sheets do)
-				 * resets it on the next CSS pass, and the tab content then runs up
-				 * underneath the toolbar. An inline style beats every style sheet.
-				 */
-				contentArea.setStyle(String.format(java.util.Locale.ROOT, 
-						"-fx-padding: %.1f %.1f %.1f %.1f;", 
-						toolbarHeight, 
-						currentPadding.getRight(), 
-						currentPadding.getBottom(), 
-						currentPadding.getLeft()));
-				contentArea.applyCss();
-			}
+			setPaddingStyle(contentArea, new Insets(
+					toolbarHeight, 
+					currentPadding.getRight(), 
+					currentPadding.getBottom(), 
+					currentPadding.getLeft()));
 		}
 		
 		// Let the base skin lay out everything. The content area now has top padding
@@ -250,7 +239,7 @@ public class PamTabPaneSkin extends TabPaneSkin {
 			startHeaderSize  = (pamTabPane.getTabStartRegion()==null)  ? in.getLeft() : getRegionWidth(pamTabPane.getTabStartRegion()); 
 			endHeadersize = (pamTabPane.getTabEndRegion()==null) ? in.getRight():  getRegionWidth(pamTabPane.getTabEndRegion()); 
 			//set padding of tab header to make space for any added buttons
-			headerArea.setPadding(new Insets(
+			setPaddingStyle(headerArea, new Insets(
 					in.getTop(),
 					endHeadersize,
 					in.getBottom(),
@@ -260,7 +249,7 @@ public class PamTabPaneSkin extends TabPaneSkin {
 			startHeaderSize  = (pamTabPane.getTabStartRegion()==null)  ? in.getTop() :  pamTabPane.getTabStartRegion().getHeight(); 
 			endHeadersize = (pamTabPane.getTabEndRegion()==null) ? in.getBottom():  pamTabPane.getTabEndRegion().getHeight(); 
 			//set padding of tab header to make space for any added buttons
-			headerArea.setPadding(new Insets(
+			setPaddingStyle(headerArea, new Insets(
 					startHeaderSize,
 					in.getRight(),
 					endHeadersize,
@@ -303,6 +292,33 @@ public class PamTabPaneSkin extends TabPaneSkin {
 
 		//System.out.println("Hello "+hello.getWidth()+" "+headerArea.getWidth()+ "  "+tabContentArea.getWidth());	 
 
+	}
+
+	/**
+	 * Set the padding of one of the skin's own regions (the header area or a tab
+	 * content area) so that it sticks.
+	 * <p>
+	 * A value set with setPadding() only beats the user agent style sheet. Any
+	 * scene or node style sheet which sets the padding of these regions (the
+	 * FlatLaf sheets set it to 0) puts its value back on the next CSS pass, e.g.
+	 * when the user clicks a tab, and nothing lays the tab pane out again
+	 * afterwards: the start region (the menu button) then sits on top of the first
+	 * tab and the tab content runs up under the toolbar. An inline style beats
+	 * every style sheet. It only takes effect at the next CSS pass, so the padding
+	 * is set directly as well, for this layout.
+	 *
+	 * @param region  the region
+	 * @param padding the padding it must have
+	 */
+	private void setPaddingStyle(Region region, Insets padding) {
+		if (!padding.equals(region.getPadding())) {
+			region.setPadding(padding);
+		}
+		String style = String.format(java.util.Locale.ROOT, "-fx-padding: %.2f %.2f %.2f %.2f;", 
+				padding.getTop(), padding.getRight(), padding.getBottom(), padding.getLeft());
+		if (!style.equals(region.getStyle())) {
+			region.setStyle(style);
+		}
 	}
 
 	private double getRegionWidth(Region region){
