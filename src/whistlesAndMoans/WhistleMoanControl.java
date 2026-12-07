@@ -13,6 +13,7 @@ import PamController.PamConfiguration;
 import PamController.PamControlledUnit;
 import PamController.PamControlledUnitGUI;
 import PamController.PamControlledUnitSettings;
+import PamController.PamController;
 import PamController.PamControllerInterface;
 import PamController.PamGUIManager;
 import PamController.PamSettingManager;
@@ -54,6 +55,12 @@ public class WhistleMoanControl extends PamControlledUnit implements PamSettings
 
 	public static final String UNITTYPE = "WhistlesMoans";
 
+	/**
+	 * False until the stored data source has been connected at start up. Until then the noise process 
+	 * has no parent, which must not be read as the user having disconnected the module. 
+	 */
+	private boolean sourceRestored = false;
+
 	public WhistleMoanControl(String unitName) {
 		this(null, unitName);
 	}
@@ -81,6 +88,11 @@ public class WhistleMoanControl extends PamControlledUnit implements PamSettings
 		super.notifyModelChanged(changeType);
 		if (changeType == PamControllerInterface.INITIALIZATION_COMPLETE) {
 			whistleToneProcess.setupProcess();
+			sourceRestored = true;
+		}
+		else if (changeType == PamControllerInterface.ADD_CONTROLLEDUNIT && PamController.getInstance().isInitializationComplete()) {
+			// added while PAMGuard is running, so there is no stored source waiting to be connected.
+			sourceRestored = true;
 		}
 		if (whistleMoanGUIFX!=null) whistleMoanGUIFX.notifyGUIChange(changeType);
 	}
@@ -189,6 +201,14 @@ public class WhistleMoanControl extends PamControlledUnit implements PamSettings
 	@Override
 	public Object getShortUnitType() {
 		return "WMD";
+	}
+
+	/**
+	 * @return true once the stored data source has been connected at start up (or the module 
+	 * was added while PAMGuard was already running). 
+	 */
+	public boolean isSourceRestored() {
+		return sourceRestored;
 	}
 
 	public WhistleToneParameters getWhistleToneParameters() {
