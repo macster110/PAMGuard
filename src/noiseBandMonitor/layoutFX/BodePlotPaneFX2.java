@@ -78,12 +78,12 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 	// Each set is {bands, decimators, class 0, class 1, class 2}.
 	/** Series colours on a light background. */
 	private static final Color[] SERIES_LIGHT = {
-			Color.web("#3366cc"), Color.web("#cc3333"),
+			Color.BLACK, Color.web("#cc3333"),
 			Color.web("#c000c0"), Color.web("#008b8b"), Color.web("#e07000")
 	};
-	/** Series colours on a dark background: lighter so they stand out. */
+	/** Series colours on a dark background: bands in white, the rest lighter so they stand out. */
 	private static final Color[] SERIES_DARK = {
-			Color.web("#6fa0ff"), Color.web("#ff6b6b"),
+			Color.web("#f0f0f0"), Color.web("#ff6b6b"),
 			Color.web("#ff66ff"), Color.web("#40e0e0"), Color.web("#ffa040")
 	};
 	/** Series colours in night mode: reds only, to keep night vision. */
