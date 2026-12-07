@@ -1,6 +1,7 @@
 package pamViewFX.fxNodes.pamScrollers.acousticScroller;
 
 import javafx.animation.FadeTransition;
+import javafx.beans.binding.Bindings;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.SimpleBooleanProperty;
@@ -354,14 +355,21 @@ public class ScrollBarPane extends PamBorderPane {
 	 * Correctly sets the drag rectangle. 
 	 */
 	public void layoutRectangle(){
+		double paneWidth=scrollBarPane.getWidth();
 		double newWidth=calcPixelValue((visibleAmountProperty.doubleValue()+minValueProperty.get()));
-		//			System.out.println("NEW WIDTH: " +newWidth + " visibleAmountProperty: "+visibleAmountProperty.doubleValue() + 
-		//					" +minValueProperty: "  +minValueProperty.get() + " currentValueProperty: " + currentValueProperty.doubleValue());
-		if (newWidth <= scrollBarPane.getWidth()){ //must be less than or equal to or the rectangle does not go to maximum of scroll bar. 
-			rectangle.setPrefWidth(calcPixelValue((visibleAmountProperty.doubleValue()+minValueProperty.get())));
-			rectangle.setLayoutX(calcPixelValue(currentValueProperty.doubleValue()));
-		}
-		//			rectangle.
+		double newLayoutX=calcPixelValue(currentValueProperty.doubleValue());
+		if (Double.isNaN(newWidth) || Double.isNaN(newLayoutX) || paneWidth<=0) return;
+		/*
+		 * The rectangle must always show the range the properties hold. It used to be
+		 * left exactly where it was whenever the visible amount came out wider than the
+		 * pane, e.g. a visible amount a few millis longer than the scroll bar range,
+		 * which left a narrow rectangle showing a range quite different from the one
+		 * being displayed. Instead clamp it so it stays inside the pane.
+		 */
+		newWidth=Math.min(Math.max(newWidth, 0), paneWidth);
+		newLayoutX=Math.min(Math.max(newLayoutX, 0), paneWidth-newWidth);
+		rectangle.setPrefWidth(newWidth);
+		rectangle.setLayoutX(newLayoutX);
 	}
 
 	/**
@@ -404,6 +412,14 @@ public class ScrollBarPane extends PamBorderPane {
 		leftDrag.prefHeightProperty().bind(rectangle.heightProperty());
 		//the layout of the left rectangle is 0,0;
 		leftDrag.setPrefWidth(dragWidth);
+		/*
+		 * When the rectangle is narrower than the two handles the handles would overlap,
+		 * and the right handle, which is on top, hid the left one completely - so the
+		 * rectangle could be widened to the right but never to the left. Instead each
+		 * handle stops at the middle of the rectangle and overhangs its own side.
+		 */
+		leftDrag.layoutXProperty().bind(Bindings.createDoubleBinding(()->
+		Math.min(0, rectangle.getWidth()/2-dragWidth), rectangle.widthProperty()));
 		leftDrag.getStyleClass().add(SCROLLER_HANDLE_STYLE_CLASS);
 
 		//add grip line decoration to left drag.
@@ -413,7 +429,8 @@ public class ScrollBarPane extends PamBorderPane {
 		Pane rightDrag=new Pane();
 		rightDrag.setCursor(Cursor.E_RESIZE);
 		rightDrag.prefHeightProperty().bind(rectangle.heightProperty());
-		rightDrag.layoutXProperty().bind(rectangle.widthProperty().subtract(rightDrag.widthProperty()));
+		rightDrag.layoutXProperty().bind(Bindings.createDoubleBinding(()->
+		Math.max(rectangle.getWidth()-dragWidth, rectangle.getWidth()/2), rectangle.widthProperty()));
 		rightDrag.setPrefWidth(dragWidth);
 		rightDrag.getStyleClass().add(SCROLLER_HANDLE_STYLE_CLASS);
 		//add grip line decoration to right drag.
@@ -698,6 +715,14 @@ public class ScrollBarPane extends PamBorderPane {
 	
 		ft = new FadeTransition(Duration.millis(3000), textBox);
 	
+		//picking a duration from the range button sets the visible amount. A duration
+		//longer than the whole scroll bar range shows the whole range.
+		textBox.setOnRangeSelected((millis)->{
+			double range=this.maxValueProperty.get()-this.minValueProperty.get();
+			if (range<=0) return;
+			setVisibleAmountInRange(Math.min(millis, range));
+		});
+
 		textBox.getStyleClass().add("text_field_trans");
 		textBox.setPrefWidth(70);
 	
@@ -1025,6 +1050,19 @@ public class ScrollBarPane extends PamBorderPane {
 	}
 
 	public void setVisibleAmount(double visibleAmount) {
+		this.visibleAmountProperty.setValue(visibleAmount);
+	}
+
+	/**
+	 * Set the visible amount, moving the current value back if needed so that the
+	 * visible range still ends inside the scroll bar range.
+	 * @param visibleAmount - the visible amount.
+	 */
+	private void setVisibleAmountInRange(double visibleAmount) {
+		double maxStart=this.getMaxVal()-visibleAmount;
+		if (currentValueProperty.get()>maxStart) {
+			currentValueProperty.setValue(Math.max(this.getMinVal(), maxStart));
+		}
 		this.visibleAmountProperty.setValue(visibleAmount);
 	}
 

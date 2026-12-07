@@ -229,6 +229,8 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 		timeScrollBar=new DataMapScrollBar(this.dataMapControl); 
 		timeScrollBar.addValueListener((obs_val, old_val, new_val)->{
 //			System.out.println("Scroll bar seconds: " + timeScrollBar.getCurrentValue() + " vis amount: " + timeScrollBar.visibleAmountProperty().get());
+			//if the values had to be pulled back into range, that change calls this listener again.
+			if (constrainScrollValues()) return;
 			calcStartEndMillis();
 			updateScrollBarText();
 			notifyScrollChange();
@@ -462,7 +464,17 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 		
 		timeScrollBar.setVisible(true);
 		timeScrollBar.setMinVal(0);
-		timeScrollBar.setMaxVal(Math.max(dataSeconds, screenSeconds)*1000L);
+		/*
+		 * The scroll bar range is the data. It used to be the larger of the data and the
+		 * screen seconds, but the screen seconds are worked out from the visible amount,
+		 * so picking a long visible amount stretched the scroll bar beyond the data and
+		 * the rectangle and data summary no longer lined up with the data stream panes.
+		 * Only fall back to the screen seconds if there is no data.
+		 */
+		boolean hasData = dataStart!=Long.MAX_VALUE && dataEnd!=Long.MIN_VALUE && dataEnd>dataStart;
+		double maxSeconds = screenSeconds;
+		if (hasData) maxSeconds = dataSeconds;
+		timeScrollBar.setMaxVal(maxSeconds*1000L);
 		timeScrollBar.setBlockIncrement(Math.max(1, screenSeconds * 4/5));
 		//			timeScrollBar.setUnitIncrement(Math.max(1, screenSeconds / 20));
 		
@@ -472,10 +484,42 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 			timeScrollBar.setVisibleAmount(screenSeconds*1000L);
 		}
 		timeScrollBar.setCurrentValue(currentPos);
+		constrainScrollValues();
 		
 		//now paint the canvas to show the data. 
 		timeScrollBar.paintDataSummary();
 
+	}
+
+	/**
+	 * Make sure the visible range of the scroll bar lies inside the scroll bar range,
+	 * i.e. that the visible amount is no more than the whole range and that the visible
+	 * range does not run past the end of the data. Without this the data stream panes
+	 * could show a different time range from the one the scroll rectangle showed.
+	 * @return true if either value had to be changed.
+	 */
+	private boolean constrainScrollValues() {
+		double min = timeScrollBar.getMinVal();
+		double range = timeScrollBar.getMaxVal() - min;
+		if (range<=0) return false;
+
+		boolean changed = false;
+		double visible = timeScrollBar.getVisibleAmount();
+		if (visible>range) {
+			visible = range;
+			changed = true;
+		}
+		double current = timeScrollBar.getCurrentValue();
+		double maxCurrent = min + range - visible;
+		double newCurrent = Math.max(min, Math.min(current, maxCurrent));
+		if (newCurrent!=current) changed = true;
+
+		if (changed) {
+			//set the current value first so that a larger visible amount never runs off the end.
+			timeScrollBar.setCurrentValue(newCurrent);
+			timeScrollBar.setVisibleAmount(visible);
+		}
+		return changed;
 	}
 
 	/**

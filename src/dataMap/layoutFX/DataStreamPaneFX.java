@@ -47,6 +47,7 @@ import javafx.scene.input.MouseButton;
 import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.Pane;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
@@ -75,6 +76,18 @@ public class DataStreamPaneFX extends PamBorderPane {
 	public static double PREF_AXIS_WIDTH=80; 
 	
 	public static double PREF_HEADER_HEIGHT=20; 
+
+	/**
+	 * Style class added to the pane when it is collapsed. The style sheets give
+	 * collapsed panes a border so each one reads as a separate strip.
+	 */
+	public static final String COLLAPSED_STYLE_CLASS = "data-stream-collapsed";
+
+	/**
+	 * Margin around a collapsed pane, so the borders of neighbouring collapsed panes
+	 * don't run together.
+	 */
+	private static final Insets COLLAPSED_MARGIN = new Insets(1, 2, 1, 2);
 
 	/**
 	 * Reference to the data map control
@@ -204,12 +217,18 @@ public class DataStreamPaneFX extends PamBorderPane {
 		this.collapsed.addListener((obsVal, oldVal, newVal)->{
 			if (newVal) {
 				this.setCenter(null);
-				this.setMaxHeight(PREF_HEADER_HEIGHT);
-
+				//leave room for the border so the header is not squashed.
+				this.setMaxHeight(PREF_HEADER_HEIGHT+2);
+				if (!this.getStyleClass().contains(COLLAPSED_STYLE_CLASS)) {
+					this.getStyleClass().add(COLLAPSED_STYLE_CLASS);
+				}
+				VBox.setMargin(this, COLLAPSED_MARGIN);
 			}
 			else {
 				this.setCenter(dataGraph);
 				this.setMaxHeight(-1);
+				this.getStyleClass().remove(COLLAPSED_STYLE_CLASS);
+				VBox.setMargin(this, null);
 			}
 			this.setButtonGraphic();
 		});
