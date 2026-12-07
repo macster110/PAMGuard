@@ -317,10 +317,9 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 	 */
 	public void notifyScrollChange() {
 		// tell all panlettes to repaint. 
+		//collapsed panes still repaint: their header shows the data along the bar.
 		for (int i = 0; i < dataStreamPanels.size(); i++) {
-			if (!dataStreamPanels.get(i).isCollapsed()) {
-				dataStreamPanels.get(i).scrollChanged();
-			}
+			dataStreamPanels.get(i).scrollChanged();
 		}
 //		settingsStrip.scrollChanged();
 		updateDateAxis();

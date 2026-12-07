@@ -84,6 +84,26 @@ public class DataStreamPaneFX extends PamBorderPane {
 	public static final String COLLAPSED_STYLE_CLASS = "data-stream-collapsed";
 
 	/**
+	 * Style class for the collapse button in the header, which has no border or background.
+	 */
+	public static final String HEADER_BUTTON_STYLE_CLASS = "data-stream-header-button";
+
+	/**
+	 * Opacity of the header grey drawn over the data density background.
+	 */
+	private static final double HEADER_OPACITY = 0.8;
+
+	/**
+	 * Width in pixels of each time bin in the header data density background.
+	 */
+	private static final double HEADER_BIN_PIXELS = 2;
+
+	/**
+	 * Canvas behind the header which shows the data density along the bar.
+	 */
+	private Canvas headerCanvas;
+
+	/**
 	 * Margin around a collapsed pane, so the borders of neighbouring collapsed panes
 	 * don't run together.
 	 */
@@ -227,6 +247,8 @@ public class DataStreamPaneFX extends PamBorderPane {
 			else {
 				this.setCenter(dataGraph);
 				this.setMaxHeight(-1);
+				//the graph is not painted whilst collapsed.
+				repaint(0);
 				this.getStyleClass().remove(COLLAPSED_STYLE_CLASS);
 				VBox.setMargin(this, null);
 			}
@@ -242,7 +264,6 @@ public class DataStreamPaneFX extends PamBorderPane {
 	 */
 	private Pane createTopPane(){
 		PamHBox topPane=new PamHBox();
-		topPane.getStyleClass().add("pane-opaque");
 		topPane.getChildren().add(new Label(this.dataBlock.getDataName()));
 		topPane.setAlignment(Pos.CENTER);
 		
@@ -251,8 +272,8 @@ public class DataStreamPaneFX extends PamBorderPane {
 		pane.setCenter(topPane);
 		
 		showButton = new PamButton();
-		showButton.getStyleClass().add("icon-button");
-		showButton.setStyle("-fx-padding: 0 10 0 10; -fx-border-radius: 0 0 0 0; -fx-background-radius: 0 0 0 0;");
+		//no border or background, just the chevron: the style sheets give it a hover colour.
+		showButton.getStyleClass().add(HEADER_BUTTON_STYLE_CLASS);
 		showButton.setOnAction((action)->{
 			this.setCollapsed(!this.isCollapsed()); 
 			setButtonGraphic();
@@ -261,9 +282,185 @@ public class DataStreamPaneFX extends PamBorderPane {
 		 
 		pane.setLeft(showButton);
 		
-		pane.setPrefHeight(PREF_HEADER_HEIGHT);
+		/*
+		 * The header is three layers: a canvas showing how much data there is along the
+		 * bar, the usual header grey drawn over it at HEADER_OPACITY so the canvas shows
+		 * through faintly, and the label and button on top.
+		 */
+		headerCanvas = new Canvas();
+		//unmanaged so the canvas size never feeds back into the header's preferred size.
+		headerCanvas.setManaged(false);
+		Pane canvasPane = new Pane(headerCanvas);
+		canvasPane.setMinSize(0, 0);
+		canvasPane.widthProperty().addListener((obsVal, oldVal, newVal)->{
+			headerCanvas.setWidth(newVal.doubleValue());
+			paintHeader();
+		});
+		canvasPane.heightProperty().addListener((obsVal, oldVal, newVal)->{
+			headerCanvas.setHeight(newVal.doubleValue());
+			paintHeader();
+		});
 		
-		return pane;
+		Pane headerGrey = new Pane();
+		headerGrey.getStyleClass().add("pane-opaque");
+		headerGrey.setOpacity(HEADER_OPACITY);
+		headerGrey.setMouseTransparent(true);
+		canvasPane.setMouseTransparent(true);
+		
+		StackPane header = new StackPane(canvasPane, headerGrey, pane);
+		header.setPrefHeight(PREF_HEADER_HEIGHT);
+		
+		return header;
+	}
+	
+	/**
+	 * Paint the header background. Each pixel column (in bins of HEADER_BIN_PIXELS) is
+	 * coloured by how much data there is at that time, using the pane's colour map. For a
+	 * stream with a 3D datagram this is the mean datagram level across all frequency bins,
+	 * on the same colour scale as the datagram itself. For any other stream it is the rate
+	 * of detections, scaled between the lowest and highest rates in the whole data set.
+	 * Times with no data are left clear so only the header grey shows. The header
+	 * follows the time axis of the graph below, so it changes as the data map scrolls.
+	 */
+	private void paintHeader() {
+		if (headerCanvas==null) return;
+		GraphicsContext g = headerCanvas.getGraphicsContext2D();
+		double w = headerCanvas.getWidth();
+		double h = headerCanvas.getHeight();
+		g.clearRect(0, 0, w, h);
+		if (w<=0 || h<=0 || dataGraph==null) return;
+		
+		long startMillis = scrollingDataPanel.getScreenStartMillis();
+		long endMillis = scrollingDataPanel.getScreenEndMillis();
+		double pixPerMilli = scrollingDataPanel.getPixelsPerHour() / 3600. / 1000.;
+		if (endMillis<=startMillis || !(pixPerMilli>0) || Double.isInfinite(pixPerMilli)) return;
+		
+		//line the header up with the plot area of the graph, which starts after the axis.
+		double xOffset = PREF_AXIS_WIDTH;
+		if (this.getParent()!=null) {
+			xOffset = this.getParent().localToScene(0, 0).getX() + PREF_AXIS_WIDTH 
+					- headerCanvas.localToScene(0, 0).getX();
+		}
+		double plotWidth = (endMillis-startMillis) * pixPerMilli;
+		int nBins = (int) Math.ceil(plotWidth / HEADER_BIN_PIXELS);
+		if (nBins<1) return;
+		nBins = Math.min(nBins, 2000);
+		double binPixels = plotWidth / nBins;
+		
+		Color[] binColours = null;
+		if (isHasDatagram() && showDatagram && isDatagramAvailable() && getScaleType()==DatagramScaleInformation.PLOT_3D) {
+			binColours = datagramHeaderColours(startMillis, endMillis, nBins);
+		}
+		if (binColours==null) {
+			binColours = countHeaderColours(startMillis, endMillis, nBins);
+		}
+		if (binColours==null) return;
+		
+		for (int i=0; i<nBins; i++) {
+			if (binColours[i]==null) continue;
+			g.setFill(binColours[i]);
+			//a pixel of overlap so neighbouring bins don't leave hairline gaps.
+			g.fillRect(xOffset + i*binPixels, 0, binPixels+1, h);
+		}
+	}
+	
+	/**
+	 * Header colours for a stream with a datagram: the mean datagram level in each bin,
+	 * coloured on the same scale as the datagram.
+	 * @return a colour for each bin, null where there is no data, or null if there is no datagram.
+	 */
+	private Color[] datagramHeaderColours(long startMillis, long endMillis, int nBins) {
+		OfflineDataMap offlineDataMap = dataBlock.getDatagrammedMap();
+		if (offlineDataMap == null || offlineDataMap.getOfflineDataSource()==null) return null;
+		DatagramManager datagramManager = offlineDataMap.getOfflineDataSource().getDatagramManager();
+		if (datagramManager == null) return null;
+		DatagramImageData imageData = datagramManager.getImageData(dataBlock, startMillis, endMillis, nBins);
+		if (imageData == null || imageData.imageData == null || imageData.imageData.length==0) return null;
+		
+		double[][] data = imageData.imageData;
+		Color[] colours = new Color[nBins];
+		double binMillis = (double) (endMillis-startMillis)/nBins;
+		double dataMillis = (double) (imageData.imageEndTime-imageData.imageStartTime)/data.length;
+		for (int i=0; i<data.length; i++) {
+			double sum = 0;
+			int n = 0;
+			for (int j=0; j<data[i].length; j++) {
+				if (data[i][j]>0) {
+					sum += data[i][j];
+				}
+				if (data[i][j]>=0) n++;
+			}
+			if (n==0 || sum<=0) continue;
+			Color col = dataGraph.plotColours2D.getColours(20*Math.log10(sum/n));
+			//the datagram may be binned a little differently from the header, so map times.
+			long t1 = imageData.imageStartTime + (long) (i*dataMillis);
+			long t2 = imageData.imageStartTime + (long) ((i+1)*dataMillis);
+			int b1 = (int) Math.floor((t1-startMillis)/binMillis);
+			int b2 = (int) Math.ceil((t2-startMillis)/binMillis);
+			for (int b=Math.max(0, b1); b<Math.min(nBins, Math.max(b2, b1+1)); b++) {
+				colours[b] = col;
+			}
+		}
+		return colours;
+	}
+	
+	/**
+	 * Header colours for a stream without a datagram: the detection rate in each bin
+	 * (detections per hour, spread over the bins each data map point covers), on a log
+	 * scale between the lowest and highest rates of the whole data set.
+	 * @return a colour for each bin, null where there are no detections.
+	 */
+	private Color[] countHeaderColours(long startMillis, long endMillis, int nBins) {
+		int nMaps = dataBlock.getNumOfflineDataMaps();
+		if (nMaps==0) return null;
+		double binMillis = (double) (endMillis-startMillis)/nBins;
+		double[] counts = new double[nBins];
+		double highest = 0;
+		double lowest = Double.MAX_VALUE;
+		for (int i = 0; i < nMaps; i++) {
+			OfflineDataMap aMap = dataBlock.getOfflineDataMap(i);
+			highest = Math.max(highest, aMap.getHighestPoint(OfflineDataMap.SCALE_PERHOUR));
+			double low = aMap.getLowestNonZeroPoint(OfflineDataMap.SCALE_PERHOUR);
+			if (low>0) lowest = Math.min(lowest, low);
+			synchronized (aMap) {
+				Iterator<OfflineDataMapPoint> iterator = aMap.getListIterator();
+				while (iterator.hasNext()) {
+					OfflineDataMapPoint mapPoint = iterator.next();
+					long pointStart = mapPoint.getStartTime();
+					long pointEnd = mapPoint.getEndTime();
+					if (pointEnd < startMillis) continue;
+					if (pointStart > endMillis) break;
+					int n = mapPoint.getNDatas();
+					if (n<=0) continue;
+					//share the detections out between the bins the point overlaps.
+					double pointMillis = Math.max(1, pointEnd-pointStart);
+					int b1 = (int) Math.floor((pointStart-startMillis)/binMillis);
+					int b2 = (int) Math.floor((pointEnd-startMillis)/binMillis);
+					for (int b=Math.max(0, b1); b<=Math.min(nBins-1, b2); b++) {
+						double binStart = startMillis + b*binMillis;
+						double overlap = Math.min(pointEnd, binStart+binMillis) - Math.max(pointStart, binStart);
+						if (pointEnd==pointStart) overlap = 1;
+						if (overlap>0) counts[b] += n*overlap/pointMillis;
+					}
+				}
+			}
+		}
+		if (highest<=0) return null;
+		if (lowest>=highest) lowest = highest/100.;
+		double logLow = Math.log10(lowest);
+		double logRange = Math.log10(highest) - logLow;
+		
+		ColourArray colourArray = ColourArray.createStandardColourArray(256, getColourMapArray());
+		Color[] colours = new Color[nBins];
+		double binHours = binMillis/3600./1000.;
+		for (int b=0; b<nBins; b++) {
+			if (counts[b]<=0) continue;
+			double rate = counts[b]/binHours;
+			double frac = 1.;
+			if (logRange>0) frac = (Math.log10(rate)-logLow)/logRange;
+			colours[b] = colourArray.getColour(Math.max(0, Math.min(1, frac)));
+		}
+		return colours;
 	}
 	
 	
@@ -559,8 +756,12 @@ public class DataStreamPaneFX extends PamBorderPane {
 			lastTime=currentTime;
 
 			long time1 = System.currentTimeMillis();
-			paintPlotCanvas(plotCanvas.getGraphicsContext2D()); 
-			paintDrawCanvas(drawCanvas.getGraphicsContext2D()); 
+			//a collapsed pane only shows its header, so don't spend time on the graph.
+			if (!isCollapsed()) {
+				paintPlotCanvas(plotCanvas.getGraphicsContext2D()); 
+				paintDrawCanvas(drawCanvas.getGraphicsContext2D()); 
+			}
+			paintHeader();
 			
 			long time2 = System.currentTimeMillis();
 
