@@ -48,7 +48,14 @@ public class WhistleMoanGUIFX extends PamControlledGUIFX {
 				whistleMoanControl.getWhistleToneParameters().setDataSource(
 						whistleMoanControl.getSpectrogramNoiseProcess().getParentDataBlock().getDataName()); 
 			}
-			else whistleMoanControl.getWhistleToneParameters().setDataSource("");
+			else if (whistleMoanControl.isSourceRestored()) {
+				/*
+				 * Only clear the source once the stored one has had a chance to connect. Other modules 
+				 * change their process settings while PAMGuard loads, before the Whistle and Moan 
+				 * detector connects its noise process, and clearing here then lost the saved source. 
+				 */
+				whistleMoanControl.getWhistleToneParameters().setDataSource("");
+			}
 			break;
 		}
 	}

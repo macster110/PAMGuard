@@ -114,7 +114,8 @@ public class ModuleIconFactory {
 			break;
 //return new ImageView(new Image(getClass().getResourceAsStream("/Resources/modules/playback.png")));
 		case WHISTLE_MOAN:
-			iconNode = new ImageView(new Image(getClass().getResourceAsStream("/Resources/modules/whistles.png")));
+			// a spectrogram with an upsweep, a sinusoidal whistle and a low moan. 
+			iconNode = getSVGIcon("/Resources/modules/whistle_moan.svg");
 			break;
 		case TIME_DISPLAY:
 			iconNode = new ImageView(new Image(getClass().getResourceAsStream("/Resources/modules/timeDisplay.png"))); 
@@ -147,7 +148,8 @@ public class ModuleIconFactory {
 			iconNode = getSVGIcon("/Resources/modules/ishmael_matched_filter.svg"); 
 			break;
 		case DEEP_WHISTLE:
-			iconNode = PamGlyphDude.createModuleIcon("mdi2b-brain"); 
+			// a small neural network whose output is clean whistle contours. 
+			iconNode = getSVGIcon("/Resources/modules/deep_whistle.svg"); 
 			break;
 		case CLIP_GENERATOR:
 			iconNode = PamGlyphDude.createModuleIcon("mdi2c-content-cut"); 
