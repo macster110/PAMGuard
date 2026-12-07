@@ -177,6 +177,14 @@ public class FileDateDialogStrip {
 
 
 	/**
+	 * Set the tool tip of the number of files label, e.g. to give the number of folders.
+	 * @param toolTip tool tip text
+	 */
+	public void setNfilesToolTip(String toolTip) {
+		numberFilesLabel.setToolTipText(toolTip);
+	}
+
+	/**
 	 * Set the number of files label
 	 * @param allFiles - a list of available files
 	 */

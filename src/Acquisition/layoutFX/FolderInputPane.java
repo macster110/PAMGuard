@@ -2,6 +2,7 @@ package Acquisition.layoutFX;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import javax.sound.sampled.AudioFormat;
@@ -11,6 +12,7 @@ import org.controlsfx.control.ToggleSwitch;
 import Acquisition.FileInputParameters;
 import Acquisition.FolderInputParameters;
 import Acquisition.FolderInputSystem;
+import Acquisition.MultiFolderDialog.MultiFolderResult;
 import Acquisition.pamAudio.PamAudioFileFilter;
 import Acquisition.pamAudio.PamAudioFileLoader;
 import Acquisition.pamAudio.PamAudioFileManager;
@@ -28,7 +30,9 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
+import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
@@ -218,7 +222,13 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		browseFolderButton.setOnAction( (action) ->{	                
 			selectFolder(true);
 		});		
-		browseFolderButton.setTooltip(new Tooltip("Select a folde of files"));
+		browseFolderButton.setTooltip(new Tooltip("Select a folder of files. Right click to select multiple folders"));
+		// right click menu offering the multiple folder dialog.
+		MenuItem singleFolder = new MenuItem("Select folder...");
+		singleFolder.setOnAction((action)->selectFolder(true));
+		MenuItem multiFolder = new MenuItem("Select multiple folders...");
+		multiFolder.setOnAction((action)->selectMultipleFolders());
+		browseFolderButton.setContextMenu(new ContextMenu(singleFolder, multiFolder));
 
 
 		fileNames.prefHeightProperty().bind(browseFolderButton.heightProperty());
@@ -434,6 +444,44 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 
 
 	/**
+	 * Open the multiple folder dialog and use whatever folders are selected in it.
+	 */
+	protected void selectMultipleFolders() {
+		FolderInputParameters params = folderInputSystem.getFolderInputParameters();
+		/*
+		 * The selection held by the JavaFX pane is a list of files, so offer the folders
+		 * those files are in, unless the selection is already a list of folders.
+		 */
+		LinkedHashSet<String> current = new LinkedHashSet<>();
+		String[] sel = params.getSelectedFiles();
+		if (sel != null) {
+			for (String name : sel) {
+				if (name == null) continue;
+				File f = new File(name);
+				if (f.isDirectory()) {
+					current.add(f.getAbsolutePath());
+				}
+				else if (f.getParentFile() != null) {
+					current.add(f.getParentFile().getAbsolutePath());
+				}
+			}
+		}
+		if (multiFolderDialog == null) {
+			multiFolderDialog = new MultiFolderDialogFX(PamController.getMainStage());
+		}
+		MultiFolderResult res = multiFolderDialog.showDialog(
+				new MultiFolderResult(current.toArray(new String[0]), subFolders.isSelected()), null);
+		if (res == null || res.folders == null || res.folders.length == 0) {
+			return;
+		}
+		subFolders.setSelected(res.subFolders);
+		setNewFile(res.folders[0], params);
+		folderInputSystem.setMultipleFolders(res.folders, res.subFolders);
+	}
+
+	private MultiFolderDialogFX multiFolderDialog;
+
+	/**
 	 * Set params for the file chooser.
 	 * @param fileChooser - filechooser to configure. 
 	 */
@@ -612,6 +660,11 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		this.table.getItems().addAll(fileList);
 
 		fileDateStrip.setFileList(fileList); 
+
+		//show the number of files, with the number of folders in the tool tip.
+		int nFiles = fileList.size();
+		fileDateText.setText(nFiles == 0 ? "No files found" : String.format("%d file%s", nFiles, nFiles == 1 ? "" : "s"));
+		fileDateText.setTooltip(new Tooltip(folderInputSystem.getFileCountSummary("\n", "    ")));
 
 		//set any bespoke options for the files to be laoded. 
 		setFileOptionPane(fileList);

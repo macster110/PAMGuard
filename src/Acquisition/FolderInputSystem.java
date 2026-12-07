@@ -9,29 +9,28 @@ import java.awt.Insets;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.io.File;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.swing.BoxLayout;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
-import javax.swing.JScrollPane;
-import javax.swing.ListSelectionModel;
 import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import javax.swing.border.TitledBorder;
 
@@ -95,15 +94,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 	private JCheckBox subFolders, mergeFiles;
 
 	private JButton checkFiles;
-
-	/**
-	 * List showing every folder and file currently selected for processing.
-	 */
-	private JList<String> selectionList;
-
-	private DefaultListModel<String> selectionListModel;
-
-	private JButton addSelection, removeSelection;
 
 	protected long eta = -1;
 
@@ -295,49 +285,8 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		fileNameCombo.addActionListener(this);
 		fileNameCombo.setMinimumSize(new Dimension(30,2));
 		fileNameCombo.addActionListener(new FileComboListener());
-		fileNameCombo.setToolTipText("Recently used folders and files. Picking one replaces the current selection");
-
-		/*
-		 * List of everything that's selected, so that several folders (or files)
-		 * can be processed together, with buttons to add to and remove from it.
-		 */
 		constraints.gridx = 0;
 		constraints.gridy = 1;
-		constraints.gridwidth = 2;
-		constraints.fill = GridBagConstraints.BOTH;
-		selectionListModel = new DefaultListModel<>();
-		selectionList = new JList<>(selectionListModel);
-		selectionList.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
-		selectionList.setVisibleRowCount(4);
-		selectionList.setPrototypeCellValue("/a/typical/path/to/a/sound/file/folder");
-		selectionList.setToolTipText("<html>Folders and files to process. Every sound file in these folders<br>"
-				+ "(and their sub folders if selected) is processed in time order</html>");
-		selectionList.addListSelectionListener((e)->enableSelectionButtons());
-		JScrollPane listScroll = new JScrollPane(selectionList);
-		addComponent(p, listScroll, constraints);
-		JPanel listButtons = new JPanel();
-		listButtons.setLayout(new GridBagLayout());
-		GridBagConstraints bc = new PamGridBagContraints();
-		bc.fill = GridBagConstraints.HORIZONTAL;
-		bc.anchor = GridBagConstraints.NORTH;
-		listButtons.add(addSelection = new JButton("Add..."), bc);
-		addSelection.setToolTipText("Add more folders or files to the list");
-		addSelection.addActionListener((e)->addToSelection());
-		bc.gridy++;
-		listButtons.add(removeSelection = new JButton("Remove"), bc);
-		removeSelection.setToolTipText("Remove the highlighted folders or files from the list");
-		removeSelection.addActionListener((e)->removeFromSelection());
-		bc.gridy++;
-		bc.weighty = 1;
-		listButtons.add(new JLabel(""), bc);
-		constraints.gridx = 2;
-		constraints.gridwidth = 1;
-		constraints.fill = GridBagConstraints.VERTICAL;
-		constraints.anchor = GridBagConstraints.NORTHEAST;
-		addComponent(p, listButtons, constraints);
-
-		constraints.gridx = 0;
-		constraints.gridy = 2;
 		constraints.gridwidth = 2;
 		constraints.fill = GridBagConstraints.NONE;
 		constraints.anchor = GridBagConstraints.WEST;
@@ -349,12 +298,23 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 			}
 		});
 		constraints.gridx = 2;
-		constraints.gridy = 2;
+		constraints.gridy = 1;
 		constraints.gridwidth = 1;
 		constraints.anchor = GridBagConstraints.EAST;
-		addComponent(p, fileSelect = new JButton("Select Folders or Files"), constraints);
-		fileSelect.setToolTipText("Select one or more folders or files, replacing the current list");
+		addComponent(p, fileSelect = new JButton("Select Folder or Files"), constraints);
 		fileSelect.addActionListener(new FindAudioFolder());
+		fileSelect.setToolTipText("<html>Select a folder or one or more sound files.<br>"
+				+ "Right click to select multiple folders</html>");
+		fileSelect.addMouseListener(new MouseAdapter() {
+			@Override
+			public void mousePressed(MouseEvent e) {
+				maybeShowSelectMenu(e);
+			}
+			@Override
+			public void mouseReleased(MouseEvent e) {
+				maybeShowSelectMenu(e);
+			}
+		});
 		repeat = new JCheckBox("Repeat: At end of file list, start again");
 		constraints.gridy++;
 		constraints.gridx = 0;
@@ -432,7 +392,7 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		public void actionPerformed(ActionEvent arg0) {
 			/*
 			 * Ignore events from the combo being refilled (e.g. each time the dialog
-			 * opens), which used to throw away all but the first of several
+			 * opens), which would otherwise throw away all but the first of several
 			 * selected folders.
 			 */
 			if (fillingFileList) {
@@ -440,16 +400,15 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 			}
 			String fileName = (String) fileNameCombo.getSelectedItem();
 			if (fileName != null) {
-				//			System.out.println(fileName);
 				String[] current = folderInputParameters.getSelectedFiles();
 				if (current != null && current.length > 0 && fileName.equals(current[0])) {
 					// already the start of the selection, so nothing has changed.
 					return;
 				}
+				//			System.out.println(fileName);
 				String[] str = new String[1];
 				str[0] = fileName;
 				folderInputParameters.setSelectedFiles(str);
-				updateSelectionList();
 				makeSelFileList(str);
 			}
 		}
@@ -482,6 +441,160 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 
 		}
 
+	}
+
+	/**
+	 * Show the right click menu of the folder select button, which offers the
+	 * multiple folder dialog.
+	 * @param e mouse event
+	 */
+	private void maybeShowSelectMenu(MouseEvent e) {
+		if (!e.isPopupTrigger() && !(SwingUtilities.isRightMouseButton(e) && e.getID() == MouseEvent.MOUSE_RELEASED)) {
+			return;
+		}
+		if (selectMenuShowing) {
+			return;
+		}
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem item = new JMenuItem("Select folder or files...");
+		item.addActionListener((a)->selectFolder());
+		menu.add(item);
+		item = new JMenuItem("Select multiple folders...");
+		item.setToolTipText("Process all the sound files in several folders");
+		item.addActionListener((a)->selectMultipleFolders());
+		menu.add(item);
+		selectMenuShowing = true;
+		menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+			@Override
+			public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent pe) {}
+			@Override
+			public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent pe) {
+				selectMenuShowing = false;
+			}
+			@Override
+			public void popupMenuCanceled(javax.swing.event.PopupMenuEvent pe) {
+				selectMenuShowing = false;
+			}
+		});
+		menu.show(e.getComponent(), e.getX(), e.getY());
+	}
+
+	private boolean selectMenuShowing = false;
+
+	/**
+	 * Open the multiple folder dialog and use whatever folders are selected in it.
+	 */
+	protected void selectMultipleFolders() {
+		MultiFolderDialog.MultiFolderResult res = MultiFolderDialog.showDialog(acquisitionDialog,
+				folderInputParameters.getSelectedFiles(), folderInputParameters.subFolders);
+		if (res == null || res.folders == null || res.folders.length == 0) {
+			return;
+		}
+		setMultipleFolders(res.folders, res.subFolders);
+	}
+
+	/**
+	 * Set a list of folders (or files) to process and start listing their sound files.
+	 * Used by the multiple folder dialogs of both GUIs.
+	 * @param folders folders to process
+	 * @param includeSubFolders true to include sub folders.
+	 */
+	public void setMultipleFolders(String[] folders, boolean includeSubFolders) {
+		folderInputParameters.subFolders = includeSubFolders;
+		if (subFolders != null) {
+			subFolders.setSelected(includeSubFolders);
+		}
+		// the first folder becomes the most recent one, as for a single selection.
+		if (fileNameCombo != null) {
+			setNewFile(folders[0]);
+		}
+		else {
+			// JavaFX GUI, which has its own list of recent files
+			folderInputParameters.recentFiles.remove(folders[0]);
+			folderInputParameters.recentFiles.add(0, folders[0]);
+		}
+		folderInputParameters.setSelectedFiles(folders);
+		makeSelFileList();
+	}
+
+	/**
+	 * Describe the current selection for warning messages.
+	 * @return the selected folder, or the selected folders and files.
+	 */
+	public String describeSelection() {
+		String[] names = folderInputParameters.getSelectedFiles();
+		if (names == null || names.length == 0) {
+			return "location " + folderInputParameters.getMostRecentFile();
+		}
+		if (names.length == 1) {
+			return "location " + names[0];
+		}
+		StringBuilder sb = new StringBuilder("the selected locations:");
+		for (String name : names) {
+			sb.append("<br>" + name);
+		}
+		return sb.toString();
+	}
+
+	/**
+	 * Make a tool tip saying how many files and folders are in use.
+	 * @return html tool tip text
+	 */
+	public String getFileCountToolTip() {
+		return "<html>" + getFileCountSummary("<br>", "&nbsp;&nbsp;") + "</html>";
+	}
+
+	/**
+	 * Say how many files and folders are in use, and list the selected folders.
+	 * @param newLine line separator, e.g. "<br>" for html, "\n" for plain text
+	 * @param indent indent for the list of selected folders and files
+	 * @return summary text
+	 */
+	public String getFileCountSummary(String newLine, String indent) {
+		int nFiles = allFiles == null ? 0 : allFiles.size();
+		HashSet<String> folders = new HashSet<>();
+		if (allFiles != null) {
+			for (File f : allFiles) {
+				String parent = f.getAbsoluteFile().getParent();
+				if (parent != null) {
+					folders.add(parent);
+				}
+			}
+		}
+		int nFolders = folders.size();
+		StringBuilder sb = new StringBuilder();
+		sb.append(String.format("%d sound file%s in %d folder%s", nFiles, nFiles == 1 ? "" : "s",
+				nFolders, nFolders == 1 ? "" : "s"));
+		String[] sel = folderInputParameters.getSelectedFiles();
+		if (sel != null && sel.length > 0) {
+			int nSelFolders = 0, nSelFiles = 0;
+			for (String s : sel) {
+				if (s != null && new File(s).isDirectory()) {
+					nSelFolders++;
+				}
+				else {
+					nSelFiles++;
+				}
+			}
+			sb.append(newLine + "Selected: ");
+			if (nSelFolders > 0) {
+				sb.append(String.format("%d folder%s", nSelFolders, nSelFolders == 1 ? "" : "s"));
+				if (folderInputParameters.subFolders) {
+					sb.append(" (including sub folders)");
+				}
+			}
+			if (nSelFiles > 0) {
+				sb.append(String.format("%s%d file%s", nSelFolders > 0 ? ", " : "", nSelFiles, nSelFiles == 1 ? "" : "s"));
+			}
+			int nShow = Math.min(sel.length, 10);
+			for (int i = 0; i < nShow; i++) {
+				sb.append(newLine + indent + sel[i]);
+			}
+			if (sel.length > nShow) {
+				sb.append(newLine + indent + String.format("... and %d more", sel.length - nShow));
+			}
+		}
+		return sb.toString();
 	}
 
 	@Override
@@ -661,37 +774,30 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		return filter;
 	}
 
-	/**
-	 * Make a file chooser which can select several folders and / or files at once.
-	 * @return file chooser
-	 */
-	private JFileChooser makeFolderChooser() {
+	protected void selectFolder() {
+		JFileChooser fc = null;
 		/*
 		 * Revert to standard JFileChooser since whatever I did in PamFilechooser 
 		 * messed things up and it doubled the last folder name. 
 		 */
-		JFileChooser fc = new JFileChooser();
-		fc.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
-		fc.setMultiSelectionEnabled(true);
-		fc.setFileFilter(getFolderFileFilter());
-		fc.setDialogTitle("Select one or more folders or sound files");
+		if (fc == null) {
+			fc = new JFileChooser();
+			fc.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
+			fc.setMultiSelectionEnabled(true);
+			fc.setFileFilter(getFolderFileFilter());
+		}
 
 		if (fileNameCombo.getSelectedIndex() >= 0) {
 			File selFile = new File(fileNameCombo.getSelectedItem().toString());
 			fc.setCurrentDirectory(selFile);
 		}
-		return fc;
-	}
-
-	protected void selectFolder() {
-		JFileChooser fc = makeFolderChooser();
 
 		File[] files = folderInputParameters.getSelectedFileFiles();
 		if (files != null) {
 			fc.setSelectedFiles(files);
 		}
 
-		int ans = fc.showDialog(getDialogParent(), "Select files and folders");
+		int ans = fc.showDialog(acquisitionDialog, "Select files and folders");
 
 		if (ans == JFileChooser.APPROVE_OPTION) {
 			/*
@@ -718,130 +824,10 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 			 *  all happen in FolderInputParameters.
 			 */
 			folderInputParameters.setSelectedFiles(fc.getSelectedFiles());
-			updateSelectionList();
 
 			makeSelFileList();
 			//			makeSelFileList(fc.getSelectedFiles());
 		}
-	}
-
-	/**
-	 * Add more folders and / or files to the current selection.
-	 */
-	protected void addToSelection() {
-		JFileChooser fc = makeFolderChooser();
-		File[] current = folderInputParameters.getSelectedFileFiles();
-		if (current != null && current.length > 0) {
-			// open next to the last thing selected, which is usually where the next folder is.
-			File last = current[current.length-1];
-			fc.setCurrentDirectory(last.getParentFile());
-		}
-		int ans = fc.showDialog(getDialogParent(), "Add");
-		if (ans != JFileChooser.APPROVE_OPTION) {
-			return;
-		}
-		File[] newFiles = fc.getSelectedFiles();
-		if (newFiles == null || newFiles.length == 0) {
-			return;
-		}
-		LinkedHashSet<String> all = new LinkedHashSet<>();
-		String[] currentNames = folderInputParameters.getSelectedFiles();
-		if (currentNames != null) {
-			for (String name : currentNames) {
-				if (name != null) {
-					all.add(name);
-				}
-			}
-		}
-		for (File f : newFiles) {
-			all.add(f.getAbsolutePath());
-		}
-		if (currentNames == null || currentNames.length == 0) {
-			// nothing selected before, so this becomes the most recent folder.
-			setNewFile(newFiles[0].getAbsolutePath());
-		}
-		folderInputParameters.setSelectedFiles(all.toArray(new String[0]));
-		updateSelectionList();
-		makeSelFileList();
-	}
-
-	/**
-	 * Remove the highlighted items from the current selection.
-	 */
-	protected void removeFromSelection() {
-		if (selectionList == null) {
-			return;
-		}
-		List<String> toRemove = selectionList.getSelectedValuesList();
-		if (toRemove == null || toRemove.isEmpty()) {
-			return;
-		}
-		String[] currentNames = folderInputParameters.getSelectedFiles();
-		if (currentNames == null) {
-			return;
-		}
-		ArrayList<String> kept = new ArrayList<>();
-		for (String name : currentNames) {
-			if (name != null && !toRemove.contains(name)) {
-				kept.add(name);
-			}
-		}
-		String[] keptArr = kept.toArray(new String[0]);
-		folderInputParameters.setSelectedFiles(keptArr.length == 0 ? null : keptArr);
-		updateSelectionList();
-		// list again, which will empty the file list if nothing is left.
-		makeSelFileList(keptArr);
-	}
-
-	/**
-	 * Show the current selection of folders and files in the dialog list.
-	 */
-	protected void updateSelectionList() {
-		if (selectionListModel == null) {
-			return;
-		}
-		selectionListModel.clear();
-		String[] names = folderInputParameters.getSelectedFiles();
-		if (names != null) {
-			for (String name : names) {
-				if (name != null) {
-					selectionListModel.addElement(name);
-				}
-			}
-		}
-		enableSelectionButtons();
-	}
-
-	private void enableSelectionButtons() {
-		if (removeSelection != null && selectionList != null) {
-			removeSelection.setEnabled(selectionList.getSelectedIndices().length > 0);
-		}
-	}
-
-	/**
-	 * @return the dialog the folder panel is in, or null if it's not showing.
-	 */
-	private Component getDialogParent() {
-		return acquisitionDialog;
-	}
-
-	/**
-	 * Describe the current selection for warning messages.
-	 * @return the selected folder, or the selected folders and files.
-	 */
-	public String describeSelection() {
-		String[] names = folderInputParameters.getSelectedFiles();
-		if (names == null || names.length == 0) {
-			return "location " + folderInputParameters.getMostRecentFile();
-		}
-		if (names.length == 1) {
-			return "location " + names[0];
-		}
-		StringBuilder sb = new StringBuilder("the selected locations:");
-		for (String name : names) {
-			sb.append("<br>" + name);
-		}
-		return sb.toString();
 	}
 
 	public String getCurrentFolder() {
@@ -1015,7 +1001,8 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 	 */
 	private void setFileNumberText() {
 		if (fileDateStrip != null) {
-			fileDateStrip.setNfiles(allFiles);		
+			fileDateStrip.setNfiles(allFiles);
+			fileDateStrip.setNfilesToolTip(getFileCountToolTip());
 		}
 	}
 
@@ -1250,7 +1237,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		if (fileInputParameters.systemType==null) fileInputParameters.systemType=getSystemType();
 
 		super.dialogSetParams();
-		updateSelectionList();
 		subFolders.setSelected(folderInputParameters.subFolders);
 		mergeFiles.setSelected(folderInputParameters.mergeFiles);
 		repeat.setSelected(folderInputParameters.repeatLoop);
