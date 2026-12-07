@@ -71,9 +71,10 @@ public class FrostUtilsFX {
 	}
 
 	/**
-	 * Check whether frosting can be used. It is off on Linux, where the main
-	 * window resized whenever a dialog frosted it. Set the system property
-	 * pamguard.frost to true or false to override this.
+	 * Check whether frosting can be used. It's on everywhere: the main window
+	 * shrinking on Linux when a dialog opened was a JavaFX bug with modal dialogs
+	 * (JDK-8332222, fixed in JavaFX 24), not the frost. Set the system property
+	 * pamguard.frost to false to turn it off.
 	 * 
 	 * @return true if windows can be frosted.
 	 */
@@ -82,7 +83,7 @@ public class FrostUtilsFX {
 		if (prop != null) {
 			return Boolean.parseBoolean(prop);
 		}
-		return !System.getProperty("os.name", "").toLowerCase().contains("linux");
+		return true;
 	}
 
 	/**
