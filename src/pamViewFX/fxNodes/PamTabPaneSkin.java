@@ -311,6 +311,23 @@ public class PamTabPaneSkin extends TabPaneSkin {
 	 * @param padding the padding it must have
 	 */
 	private void setPaddingStyle(Region region, Insets padding) {
+		/*
+		 * Remember the padding the region must have and, the first time round, watch
+		 * it: if anything changes it after this layout (it has been seen to happen
+		 * on macOS even with the inline style), put it straight back and lay the tab
+		 * pane out again, rather than leaving the header or the content in the wrong
+		 * place until the next resize.
+		 */
+		Object old = region.getProperties().put(PADDING_KEY, padding);
+		if (old == null) {
+			region.paddingProperty().addListener((obs, oldPad, newPad) -> {
+				Object want = region.getProperties().get(PADDING_KEY);
+				if (want instanceof Insets && !want.equals(newPad)) {
+					region.setPadding((Insets) want);
+					pamTabPane.requestLayout();
+				}
+			});
+		}
 		if (!padding.equals(region.getPadding())) {
 			region.setPadding(padding);
 		}
@@ -320,6 +337,11 @@ public class PamTabPaneSkin extends TabPaneSkin {
 			region.setStyle(style);
 		}
 	}
+
+	/**
+	 * Key in a region's properties for the padding the skin wants it to have.
+	 */
+	private static final String PADDING_KEY = "pamTabPaneSkin.padding";
 
 	private double getRegionWidth(Region region){
 		double regionWidth=50; 
