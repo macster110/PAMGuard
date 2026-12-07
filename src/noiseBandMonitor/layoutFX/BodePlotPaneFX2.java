@@ -25,6 +25,16 @@ import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import pamViewFX.fxNodes.PamBorderPane;
+import pamViewFX.fxStyles.FXColourMode;
+import pamViewFX.fxStyles.PamStylesManagerFX;
+import javafx.application.Platform;
+import javafx.beans.value.ChangeListener;
+import javafx.beans.value.WeakChangeListener;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.layout.BackgroundFill;
+import javafx.scene.layout.Region;
+import javafx.scene.paint.Paint;
 
 /**
  * Canvas-based replacement for {@link BodePlotPaneFX}.
@@ -65,21 +75,29 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 	private static final double TICK_LEN_MIN = 3;   // minor ticks
 
 	// ── Per-series colours ─────────────────────────────────────────────────
-	private static final Color   BAND_COLOR    = Color.web("#3366cc");
-	private static final Color   BAND_SEL_COLOR = BAND_COLOR;
+	// Each set is {bands, decimators, class 0, class 1, class 2}.
+	/** Series colours on a light background. */
+	private static final Color[] SERIES_LIGHT = {
+			Color.web("#3366cc"), Color.web("#cc3333"),
+			Color.web("#c000c0"), Color.web("#008b8b"), Color.web("#e07000")
+	};
+	/** Series colours on a dark background: lighter so they stand out. */
+	private static final Color[] SERIES_DARK = {
+			Color.web("#6fa0ff"), Color.web("#ff6b6b"),
+			Color.web("#ff66ff"), Color.web("#40e0e0"), Color.web("#ffa040")
+	};
+	/** Series colours in night mode: reds only, to keep night vision. */
+	private static final Color[] SERIES_NIGHT = {
+			Color.web("#e03030"), Color.web("#902020"),
+			Color.web("#c05050"), Color.web("#a03838"), Color.web("#c06040")
+	};
+
 	private static final double  BAND_WIDTH    = 1.5;
 	private static final double  BAND_SEL_WIDTH = 3.0;
 
-	private static final Color   DEC_COLOR     = Color.web("#cc3333");
-	private static final Color   DEC_SEL_COLOR = DEC_COLOR;
 	private static final double  DEC_WIDTH     = 1.0;
 	private static final double  DEC_SEL_WIDTH = 3.0;
 
-	private static final Color[] ANSI_COLORS = {
-			Color.MAGENTA,
-			Color.CYAN,
-			Color.ORANGE
-	};
 	private static final double  ANSI_WIDTH = 1.0;
 
 	// ── Controls ───────────────────────────────────────────────────────────
@@ -122,6 +140,14 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 	private Color themeText       = Color.BLACK;
 	private Color themeGrid       = Color.LIGHTGRAY;
 	private Color themeAxisBorder = Color.DARKGRAY;
+	private Color[] seriesColors  = SERIES_LIGHT;
+
+	/**
+	 * Re-colours the plot when the colour mode changes. Held in fields because both
+	 * the mode property and the styles manager only keep weak references.
+	 */
+	private final ChangeListener<FXColourMode> modeListener = (obs, oldMode, newMode) -> refreshTheme();
+	private final PamStylesManagerFX.ColourSchemeListener schemeListener = this::refreshTheme;
 
 	// ── Selection listener interface ───────────────────────────────────────
 	@FunctionalInterface
@@ -146,17 +172,14 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 		VBox.setVgrow(canvasContainer, Priority.ALWAYS);
 		setCenter(canvasContainer);
 
-		// Derive theme colors once we are part of a live scene
+		// Derive theme colors once we are part of a live scene, and again whenever the
+		// colour mode changes (the style sheets usually change on a parent node, not
+		// the scene, so a scene style sheet listener misses them).
 		sceneProperty().addListener((obs, oldScene, newScene) -> {
-			if (newScene != null) {
-				newScene.getStylesheets().addListener((javafx.collections.ListChangeListener<String>) c -> {
-					updateThemeColors();
-					repaint();
-				});
-				updateThemeColors();
-				repaint();
-			}
+			if (newScene != null) refreshTheme();
 		});
+		FXColourMode.modeProperty().addListener(new WeakChangeListener<FXColourMode>(modeListener));
+		PamStylesManagerFX.getPamStylesManagerFX().addColourSchemeListener(schemeListener);
 
 		// Mouse handlers
 		canvas.setOnMouseClicked(e -> {
@@ -329,25 +352,28 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 	 * </ul>
 	 */
 	private void updateThemeColors() {
-		if (getScene() == null) return;
-		if (!(getScene().getRoot() instanceof javafx.scene.layout.Pane)) return;
-
-		// ── 1. Canvas / plot background ──────────────────────────────────────
-		Background bg = this.getBackground();
-		Color result = Color.WHITE; // default if CSS lookup fails
-		if (bg != null && !bg.getFills().isEmpty()) {
-			javafx.scene.paint.Paint p = bg.getFills().get(0).getFill();
-
-			if (p instanceof Color) result = (Color) p;
+		// ── 1. Canvas background: the first opaque fill up the parent chain ──
+		Color bgCol = null;
+		for (Node n = this; n != null && bgCol == null; n = n.getParent()) {
+			if (n instanceof Region) bgCol = opaqueFill(((Region) n).getBackground());
 		}
+		if (bgCol == null && getScene() != null && getScene().getFill() instanceof Color) {
+			Color sf = (Color) getScene().getFill();
+			if (sf.getOpacity() > 0.5) bgCol = sf;
+		}
+		if (bgCol == null) bgCol = Color.WHITE;
+		themeBackground = bgCol;
 
-		themeBackground = result;
-
-
-		// Derive text as contrasting colour from the background
+		// ── 2. Text: same as the check box labels, so it follows the theme ──
 		double lum = luminance(themeBackground);
-		themeText = lum > 0.5 ? Color.BLACK : Color.WHITE;
-
+		Color contrast = lum > 0.5 ? Color.BLACK : Color.WHITE;
+		Paint labelFill = logFreqScale == null ? null : logFreqScale.getTextFill();
+		themeText = contrast;
+		if (labelFill instanceof Color) {
+			Color lf = (Color) labelFill;
+			// only use it if it actually contrasts with the background
+			if (Math.abs(luminance(lf) - lum) > 0.3) themeText = lf;
+		}
 
 		// ── 3. Grid ───────────────────────────────────────────────────────────
 		// 20 % text blended into the background → subtle dashed lines
@@ -356,6 +382,37 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 		// ── 4. Axis border ────────────────────────────────────────────────────
 		// Slightly more prominent than the grid (40 % blend)
 		themeAxisBorder = themeText.interpolate(themeBackground, 0.55);
+
+		// ── 5. Series ─────────────────────────────────────────────────────────
+		if (FXColourMode.getCurrent() == FXColourMode.NIGHT) seriesColors = SERIES_NIGHT;
+		else if (lum < 0.5) seriesColors = SERIES_DARK;
+		else seriesColors = SERIES_LIGHT;
+	}
+
+	/**
+	 * @return the colour of the top-most fill of a background, if it is a mostly
+	 * opaque plain colour, otherwise null.
+	 */
+	private static Color opaqueFill(Background bg) {
+		if (bg == null || bg.getFills().isEmpty()) return null;
+		java.util.List<BackgroundFill> fills = bg.getFills();
+		Paint p = fills.get(fills.size() - 1).getFill();
+		if (p instanceof Color && ((Color) p).getOpacity() > 0.5) return (Color) p;
+		return null;
+	}
+
+	/**
+	 * Re-read the theme colours and repaint. Runs later on the FX thread, after
+	 * the new style sheets are in, and re-applies CSS first so the backgrounds read
+	 * are the new ones.
+	 */
+	private void refreshTheme() {
+		Platform.runLater(() -> {
+			Parent top = this;
+			while (top.getParent() != null) top = top.getParent();
+			top.applyCss();
+			repaint();
+		});
 	}
 
 	/** Perceived luminance (ITU-R BT.601). */
@@ -478,7 +535,7 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 
 		for (int b = 0; b < perfs.length; b++) {
 			boolean sel = (b == selectedBand);
-			gc.setStroke(BAND_COLOR);
+			gc.setStroke(seriesColors[0]);
 			gc.setLineWidth(sel ? BAND_SEL_WIDTH : BAND_WIDTH);
 			drawFreqGainCurve(gc, perfs[b].getFrequencyList(), perfs[b].getGainListdB());
 		}
@@ -489,7 +546,7 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 
 		for (int d = 0; d < decimationFilters.size(); d++) {
 			boolean sel = (d == selectedDecimator);
-			gc.setStroke(DEC_COLOR);
+			gc.setStroke(seriesColors[1]);
 			gc.setLineWidth(sel ? DEC_SEL_WIDTH : DEC_WIDTH);
 			drawDecimatorCurve(gc, decimationFilters.get(d));
 		}
@@ -535,7 +592,7 @@ public class BodePlotPaneFX2 extends PamBorderPane {
 				double[] maxAtt = ANSIStandard.getMaxAttenuation(workingSettings.bandType, cls);
 				if (minAtt == null || maxAtt == null) continue;
 
-				gc.setStroke(ANSI_COLORS[cls]);
+				gc.setStroke(seriesColors[2 + cls]);
 				gc.setLineWidth(ANSI_WIDTH);
 
 				// Each class produces 4 curves (upper/lower halves of min and max attenuation)
