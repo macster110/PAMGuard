@@ -380,10 +380,35 @@ public class OfflineFileDialogPanel implements WavListUser, FileDateObserver {
 		}
 		else {
 			selectionCombo.setToolTipText(listToolTip(this.selectedFiles));
-			selectionLabel.setText(String.format("Using %d selected file%s",
-					this.selectedFiles.length, this.selectedFiles.length == 1 ? "" : "s"));
+			selectionLabel.setText(describeSelectionCount(this.selectedFiles));
 		}
 		enableControls();
+	}
+
+	/**
+	 * Say how many folders and files are selected.
+	 * @param selection selected folders and files
+	 * @return e.g. "Using 3 selected folders" or "Using 2 selected folders and 4 files"
+	 */
+	private String describeSelectionCount(String[] selection) {
+		int nFolders = 0, nFiles = 0;
+		for (int i = 0; i < selection.length; i++) {
+			if (selection[i] != null && new File(selection[i]).isDirectory()) {
+				nFolders++;
+			}
+			else {
+				nFiles++;
+			}
+		}
+		String folders = String.format("%d selected folder%s", nFolders, nFolders == 1 ? "" : "s");
+		String files = String.format("%d selected file%s", nFiles, nFiles == 1 ? "" : "s");
+		if (nFolders == 0) {
+			return "Using " + files;
+		}
+		if (nFiles == 0) {
+			return "Using " + folders;
+		}
+		return "Using " + folders + " and " + files.replace("selected ", "");
 	}
 
 	/**

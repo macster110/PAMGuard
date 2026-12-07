@@ -336,18 +336,30 @@ public class FileInputSystem  extends DaqSystem implements ActionListener, PamSe
 
 	}
 
+	/**
+	 * True while the recent file combo box is being rebuilt, so that listeners
+	 * can tell a rebuild of the list from the user picking an item.
+	 */
+	protected boolean fillingFileList;
+
 	private void fillFileList() {
 		// the array list will always be set up so that the items are in most
 		// recently used order ...
-		fileNameCombo.removeAllItems();
-		String file;
-		if (fileInputParameters.recentFiles.size() == 0) return;
-		for (String element : fileInputParameters.recentFiles) {
-			file = element;
-			if (file == null || file.length() == 0) continue;
-			fileNameCombo.addItem(file);
+		fillingFileList = true;
+		try {
+			fileNameCombo.removeAllItems();
+			String file;
+			if (fileInputParameters.recentFiles.size() == 0) return;
+			for (String element : fileInputParameters.recentFiles) {
+				file = element;
+				if (file == null || file.length() == 0) continue;
+				fileNameCombo.addItem(file);
+			}
+			fileNameCombo.setSelectedIndex(0);
 		}
-		fileNameCombo.setSelectedIndex(0);
+		finally {
+			fillingFileList = false;
+		}
 	}
 
 	@Override
