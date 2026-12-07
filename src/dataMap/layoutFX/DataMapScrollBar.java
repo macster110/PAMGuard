@@ -30,6 +30,11 @@ public class DataMapScrollBar extends ScrollBarPane {
 			paintDataSummary();
 		});
 		
+		//the data summary is drawn against the scroll bar range, so redraw it if the range changes.
+		this.getMaxValueProperty().addListener((obsVal, oldval, newVal)->{
+			paintDataSummary();
+		});
+		
 		this.getScrollBox().setRangeButtonVisible(true);
 	}
 

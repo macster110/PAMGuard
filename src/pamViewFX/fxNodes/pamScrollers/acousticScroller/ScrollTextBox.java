@@ -1,5 +1,7 @@
 package pamViewFX.fxNodes.pamScrollers.acousticScroller;
 
+import java.util.function.DoubleConsumer;
+
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
@@ -31,6 +33,11 @@ public class ScrollTextBox extends PamHBox {
 	private DurationStringConverter stringConverter = new DurationStringConverter();
 
 	private boolean showMillis; 
+
+	/**
+	 * Called with the duration in millis when one of the range button items is picked. 
+	 */
+	private DoubleConsumer onRangeSelected;
 	
 	/**
 	 * 
@@ -57,7 +64,15 @@ public class ScrollTextBox extends PamHBox {
 	public void setDefaultDurations(double[] durations) {
 		rangeButton.getItems().clear();
 		for (int i=0; i<durations.length; i++) {
-			rangeButton.getItems().add(new MenuItem(stringConverter.toString(durations[i]))); 
+			final double duration = durations[i];
+			MenuItem item = new MenuItem(stringConverter.toString(duration));
+			//the items used to have no action, so picking one did nothing.
+			item.setOnAction((action)->{
+				if (onRangeSelected!=null) {
+					onRangeSelected.accept(duration);
+				}
+			});
+			rangeButton.getItems().add(item); 
 		}
 	}
 	
@@ -84,15 +99,23 @@ public class ScrollTextBox extends PamHBox {
 	 * @param b - true to show the button. 
 	 */
 	public void setRangeButtonVisible(boolean b) {
-		if (b && !this.getChildren().contains(rangeButton)) {
+		if (b) {
 			textBox.setStyle("-fx-border-radius: 5 0 0 5; -fx-background-radius: 5 0 0 5;");
-			this.getChildren().add(rangeButton);
+			if (!this.getChildren().contains(rangeButton)) this.getChildren().add(rangeButton);
 		}
 		else {
 			textBox.setStyle("-fx-border-radius: 5 5 5 5; -fx-background-radius: 5 5 5 5;");
 			this.getChildren().remove(rangeButton);
 		}
 
+	}
+
+	/**
+	 * Set what happens when a duration is picked from the range button. 
+	 * @param onRangeSelected - called with the picked duration in millis. 
+	 */
+	public void setOnRangeSelected(DoubleConsumer onRangeSelected) {
+		this.onRangeSelected = onRangeSelected;
 	}
 
 	/**

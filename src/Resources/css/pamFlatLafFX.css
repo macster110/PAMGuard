@@ -78,6 +78,14 @@
     -fx-background-color: -fx-plotbackground;
 }
 
+/* collapsed data stream panes in the data map get a border so each reads as a separate strip */
+.data-stream-collapsed {
+    -fx-border-color: -flat-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
 .scroll-pane-dark,
 .scroll-pane-dark > .viewport {
     -fx-background: -fx-darkbackground;
