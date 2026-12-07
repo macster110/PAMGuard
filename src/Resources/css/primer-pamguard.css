@@ -76,6 +76,30 @@
     -fx-background-radius: 4;
 }
 
+/* the collapse button in data map headers: just the chevron, no border or background */
+.data-stream-header-button,
+.data-stream-header-button:focused,
+.data-stream-header-button:default {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-background-insets: 0;
+    -fx-padding: 0 10 0 10;
+    -fx-effect: null;
+}
+
+.data-stream-header-button:hover {
+    -fx-background-color: rgba(128,128,128,0.25);
+    -fx-border-color: transparent;
+}
+
+.data-stream-header-button:pressed {
+    -fx-background-color: rgba(128,128,128,0.4);
+    -fx-border-color: transparent;
+}
+
 /*******************************************************************************
  *                                                                             *
  *  ikonli icons                                                               *
