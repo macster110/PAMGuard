@@ -16,10 +16,10 @@
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<javafx.version>21</javafx.version>
-		<maven.compiler.release>11</maven.compiler.release>
-		<maven.compiler.source>11</maven.compiler.source>
-		<maven.compiler.target>11</maven.compiler.target>
+		<javafx.version>25.0.5.1</javafx.version>
+		<maven.compiler.release>25</maven.compiler.release>
+		<maven.compiler.source>25</maven.compiler.source>
+		<maven.compiler.target>25</maven.compiler.target>
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<!-- Tethys version control -->
 		<jaxb.runtime.version>2.4.0-b180830.0438</jaxb.runtime.version>
@@ -248,7 +248,7 @@
 								<!--There is an issue with signing that stops the right java .plist file-->
 								<include>true</include>
 								<location>
-									/Library/Java/JavaVirtualMachines/amazon-corretto-21.jdk</location>
+									/Library/Java/JavaVirtualMachines/amazon-corretto-25.jdk</location>
 							</jdk>
 							<codesign>
 								<enable>false</enable>
@@ -333,7 +333,7 @@
 						<configuration>
 							<!--  set compiler to use Java version 11 API
 							https://docs.oracle.com/javase/9/tools/javac.htm#JSWOR627 -->
-							<release>21</release>
+							<release>25</release>
 							<compilerId>jdt</compilerId>
 						</configuration>
 						<dependencies>
@@ -342,7 +342,7 @@
 							<dependency>
 								<groupId>org.eclipse.tycho</groupId>
 								<artifactId>tycho-compiler-jdt</artifactId>
-								<version>4.0.9</version>
+								<version>5.0.4</version>
 							</dependency>
 						</dependencies>
 					</plugin>
@@ -567,7 +567,7 @@
 		            </dmg>
 		             <jdk>
 			            <include>false</include>
-			            <location>/Library/Java/JavaVirtualMachines/amazon-corretto-21.jdk</location>
+			            <location>/Library/Java/JavaVirtualMachines/amazon-corretto-25.jdk</location>
 			        </jdk>
 		        </configuration>
 		        <executions>
