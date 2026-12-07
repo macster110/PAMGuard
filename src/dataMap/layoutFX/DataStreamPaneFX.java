@@ -99,6 +99,12 @@ public class DataStreamPaneFX extends PamBorderPane {
 	private static final double HEADER_BIN_PIXELS = 2;
 
 	/**
+	 * The smallest ratio of highest to lowest detection rate for which the header colours
+	 * the rate on the colour map. Streams which vary less just show a neutral colour.
+	 */
+	private static final double MIN_HEADER_RATE_RANGE = 10;
+
+	/**
 	 * Canvas behind the header which shows the data density along the bar.
 	 */
 	private Canvas headerCanvas;
@@ -420,18 +426,19 @@ public class DataStreamPaneFX extends PamBorderPane {
 		for (int i = 0; i < nMaps; i++) {
 			OfflineDataMap aMap = dataBlock.getOfflineDataMap(i);
 			highest = Math.max(highest, aMap.getHighestPoint(OfflineDataMap.SCALE_PERHOUR));
-			double low = aMap.getLowestNonZeroPoint(OfflineDataMap.SCALE_PERHOUR);
-			if (low>0) lowest = Math.min(lowest, low);
 			synchronized (aMap) {
 				Iterator<OfflineDataMapPoint> iterator = aMap.getListIterator();
 				while (iterator.hasNext()) {
 					OfflineDataMapPoint mapPoint = iterator.next();
 					long pointStart = mapPoint.getStartTime();
 					long pointEnd = mapPoint.getEndTime();
-					if (pointEnd < startMillis) continue;
-					if (pointStart > endMillis) break;
 					int n = mapPoint.getNDatas();
 					if (n<=0) continue;
+					//the lowest rate over the whole data set, not just what's on screen, so
+					//the colours don't change as the display scrolls.
+					double rate = OfflineDataMap.scaleData(n, pointEnd-pointStart, OfflineDataMap.SCALE_PERHOUR);
+					if (rate>0) lowest = Math.min(lowest, rate);
+					if (pointEnd < startMillis || pointStart > endMillis) continue;
 					//share the detections out between the bins the point overlaps.
 					double pointMillis = Math.max(1, pointEnd-pointStart);
 					int b1 = (int) Math.floor((pointStart-startMillis)/binMillis);
@@ -446,12 +453,23 @@ public class DataStreamPaneFX extends PamBorderPane {
 			}
 		}
 		if (highest<=0) return null;
-		if (lowest>=highest) lowest = highest/100.;
+		Color[] colours = new Color[nBins];
+		/*
+		 * A stream whose rate hardly changes (e.g. one settings record per file, or a
+		 * steady sensor) has nothing to show on a colour scale, and putting it at the top
+		 * of the colour map painted the whole bar in the hottest colour. Such streams just
+		 * get a neutral grey wherever there is data.
+		 */
+		if (lowest>=highest || highest/lowest<MIN_HEADER_RATE_RANGE) {
+			for (int b=0; b<nBins; b++) {
+				if (counts[b]>0) colours[b] = haveDataColour;
+			}
+			return colours;
+		}
 		double logLow = Math.log10(lowest);
 		double logRange = Math.log10(highest) - logLow;
 		
 		ColourArray colourArray = ColourArray.createStandardColourArray(256, getColourMapArray());
-		Color[] colours = new Color[nBins];
 		double binHours = binMillis/3600./1000.;
 		for (int b=0; b<nBins; b++) {
 			if (counts[b]<=0) continue;
