@@ -3262,8 +3262,17 @@ public class PamController implements PamControllerInterface, PamSettings {
 		return (PamGuiManagerFX) this.guiFrameManager;
 	}
 
+	/**
+	 * The main window of the JavaFX GUI, for use as the owner of dialogs so they open
+	 * over PAMGuard rather than in the corner of the screen.
+	 * @return the main JavaFX stage, or null if the JavaFX GUI is not running (e.g. the Swing GUI).
+	 */
 	public static Stage getMainStage() {
-		return null;
+		PamGuiManagerFX guiManagerFX = PamGuiManagerFX.getInstance();
+		if (guiManagerFX == null) {
+			return null;
+		}
+		return guiManagerFX.getMainScene();
 	}
 
 	/**
