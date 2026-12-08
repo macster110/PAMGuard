@@ -35,6 +35,7 @@ import javafx.stage.FileChooser.ExtensionFilter;
 import javafx.stage.Window;
 import pamViewFX.fxGlyphs.PamGlyphDude;
 import pamViewFX.fxStyles.FXColourMode;
+import pamViewFX.fxStyles.PamStylesManagerFX;
 import pamViewFX.fxNodes.PamVBox;
 import pamViewFX.fxNodes.pamDialogFX.PamDialogFX;
 
@@ -381,6 +382,44 @@ public class PamGuiActionsFX {
 		};
 		tick.run();
 		menu.setOnShowing(e -> tick.run());
+		//keep the tick right if the scheme is changed elsewhere, e.g. from the side bar.
+		FXColourMode.modeProperty().addListener((o, a, b) -> tick.run());
+		return menu;
+	}
+
+	/**
+	 * Make the theme menu: FlatLaf or Atlanta. The theme changes straight away and the
+	 * current theme is ticked each time the menu opens.
+	 * @param withIcon true to give the menu an icon.
+	 * @return the menu.
+	 */
+	public static Menu createThemeMenu(boolean withIcon) {
+		Menu menu = new Menu("Theme");
+		if (withIcon) {
+			menu.setGraphic(PamGlyphDude.createPamIcon(PamSettingsMenuPane.ICON_THEME, PamGuiManagerFX.iconSize));
+		}
+		javafx.scene.control.ToggleGroup group = new javafx.scene.control.ToggleGroup();
+		for (PamStylesManagerFX.FXTheme theme : PamStylesManagerFX.FXTheme.values()) {
+			javafx.scene.control.RadioMenuItem item = new javafx.scene.control.RadioMenuItem(theme.getLabel());
+			item.setToggleGroup(group);
+			item.setUserData(theme);
+			item.setOnAction(e -> {
+				if (PamStylesManagerFX.getFXTheme() != theme) {
+					PamStylesManagerFX.setFXTheme(theme);
+				}
+			});
+			menu.getItems().add(item);
+		}
+		Runnable tick = () -> {
+			PamStylesManagerFX.FXTheme current = PamStylesManagerFX.getFXTheme();
+			for (MenuItem item : menu.getItems()) {
+				((javafx.scene.control.RadioMenuItem) item).setSelected(item.getUserData() == current);
+			}
+		};
+		tick.run();
+		menu.setOnShowing(e -> tick.run());
+		//keep the tick right if the theme is changed elsewhere, e.g. from the side bar.
+		PamStylesManagerFX.themeProperty().addListener((o, a, b) -> tick.run());
 		return menu;
 	}
 

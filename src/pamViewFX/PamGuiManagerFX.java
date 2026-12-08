@@ -350,7 +350,7 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 		Menu colourModeMenu = PamGuiActionsFX.createColourModeMenu(!screenMenuBar);
 
 		settingsMenu.getItems().addAll(generalSettings, moduleSettings, new SeparatorMenuItem(),
-				mediumMenu, colourModeMenu);
+				mediumMenu, colourModeMenu, PamGuiActionsFX.createThemeMenu(!screenMenuBar));
 		// modules come and go, so remake the module list each time the Settings menu opens.
 		settingsMenu.setOnShowing(e -> fillModuleSettingsMenu(moduleSettings));
 
