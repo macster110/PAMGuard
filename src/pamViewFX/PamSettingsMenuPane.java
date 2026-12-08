@@ -35,6 +35,8 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.FileChooser;
 import javafx.stage.FileChooser.ExtensionFilter;
@@ -77,8 +79,24 @@ public class PamSettingsMenuPane extends PamVBox {
 	public static final String ICON_THEME         = "mdi2p-palette-outline";
 	// ─────────────────────────────────────────────────────────────────────────
 
-	private double leftInset=60;
-	private double heightSpacer=2; 
+	/**
+	 * Every item in the side bar is this tall, whether it is a button, a menu button
+	 * or a row with a label and a control, so the items line up whatever the theme.
+	 */
+	public static final double ROW_HEIGHT = 40;
+
+	/**
+	 * Icons sit in a box this wide, so the text after them starts at the same x
+	 * even though the glyphs themselves are different widths.
+	 */
+	public static final double ICON_BOX_WIDTH = 22;
+
+	/**
+	 * Padding and icon gap of the side bar items. Set inline because the theme
+	 * sheets (e.g. pamSettingsFlatLaf.css) give .square-button-trans its own
+	 * padding, which would otherwise win over setPadding().
+	 */
+	private static final String ITEM_STYLE = "-fx-alignment: center-left; -fx-padding: 0 10 0 10; -fx-graphic-text-gap: 8;";
 	
 	StorageOptionsPane storageOptionPane; 
 	
@@ -110,14 +128,14 @@ public class PamSettingsMenuPane extends PamVBox {
 			PamSettingManager.getInstance().saveSettings(null);
 		});
 		styleButton(saveConfig);
-		saveConfig.setGraphic(PamGlyphDude.createPamIcon(ICON_SAVE, PamGuiManagerFX.iconSize));
+		saveConfig.setGraphic(createIcon(ICON_SAVE));
 		
 		PamButton saveConfigAs=new PamButton("Save as..."); 
 		saveConfigAs.setOnAction((action)->{
 			saveSettingsAs();
 		});
 		styleButton(saveConfigAs);
-		saveConfigAs.setGraphic(PamGlyphDude.createPamIcon(ICON_SAVE_AS, PamGuiManagerFX.iconSize));
+		saveConfigAs.setGraphic(createIcon(ICON_SAVE_AS));
 		
 		//Air or water mode
 		ToggleButton toggleButton1 = new ToggleButton("Water");
@@ -145,9 +163,7 @@ public class PamSettingsMenuPane extends PamVBox {
 	    Label mediumLabel = new Label("Sound Medium"); 
 	    mediumLabel.setAlignment(Pos.CENTER_LEFT);
 	    mediumLabel.setMinWidth(javafx.scene.layout.Region.USE_PREF_SIZE);
-	    mediumLabel.setPadding(new Insets(0,0,0,15));
-	    mediumLabel.setGraphic(PamGlyphDude.createPamIcon(ICON_SOUND_MEDIUM, PamGuiManagerFX.iconSize));
-		//styleButton(mediumLabel);
+	    mediumLabel.setGraphic(createIcon(ICON_SOUND_MEDIUM));
 
 	    
 	    PamHBox toggleButtonBox = new PamHBox(); 
@@ -156,17 +172,13 @@ public class PamSettingsMenuPane extends PamVBox {
 	    toggleButtonBox.getChildren().addAll(toggleButton1, toggleButton2); 
 	    toggleButtonBox.setMaxWidth(Double.MAX_VALUE);
 	    
-	    PamHBox mediumToggleBox = new PamHBox(mediumLabel,toggleButtonBox);
-	    HBox.setHgrow(toggleButtonBox, Priority.ALWAYS);
-	    mediumToggleBox.setAlignment(Pos.CENTER_LEFT);
-	    mediumToggleBox.setSpacing(5);
-	    mediumToggleBox.setPadding(new Insets(0,5,0,0));
+	    PamHBox mediumToggleBox = createSettingRow(mediumLabel, toggleButtonBox);
 
 		
 		MenuButton generalSettings=new MenuButton("General Settings"); 
 		generalSettings.setPopupSide(Side.RIGHT);
 		styleButton(generalSettings);
-		generalSettings.setGraphic(PamGlyphDude.createPamIcon(ICON_GENERAL_SETTINGS, PamGuiManagerFX.iconSize));
+		generalSettings.setGraphic(createIcon(ICON_GENERAL_SETTINGS));
 		generalSettings.setTooltip(new Tooltip("Time, module ordering, import and export of settings, warnings and log files"));
 		generalSettings.setOnShowing((e)->{
 			generalSettings.getItems().clear();
@@ -177,14 +189,11 @@ public class PamSettingsMenuPane extends PamVBox {
 		
 		MenuButton settings=new MenuButton("Module Settings"); 
 		settings.setPopupSide(Side.RIGHT);
-		settings.setGraphic(PamGlyphDude.createPamIcon(ICON_MODULE_SETTINGS, PamGuiManagerFX.iconSize));
+		settings.setGraphic(createIcon(ICON_MODULE_SETTINGS));
 //		settings.setStyle("-fx-background-radius: 0;"
 //				+ " -fx-border-color: transparent; -fx-padding: 0 0 0 0;");
 		
 		styleButton(settings);
-		settings.setAlignment(Pos.CENTER_LEFT);
-		settings.setPrefWidth(Double.MAX_VALUE);
-		settings.setPrefHeight(40);
 		settings.showingProperty().addListener( (action)->{
 			settings.getItems().removeAll(settings.getItems());
 			int nUnits=PamController.getInstance().getNumControlledUnits();
@@ -223,7 +232,7 @@ public class PamSettingsMenuPane extends PamVBox {
 			}
 		}); 
 		styleButton(database);
-		database.setGraphic(PamGlyphDude.createPamIcon(ICON_DATABASE, PamGuiManagerFX.iconSize));
+		database.setGraphic(createIcon(ICON_DATABASE));
 
 		PamButton binaryStorage=new PamButton("Binary Storage..."); 
 		binaryStorage.setOnAction((action)->{
@@ -244,7 +253,7 @@ public class PamSettingsMenuPane extends PamVBox {
 			}
 		}); 
 		styleButton(binaryStorage);
-		binaryStorage.setGraphic(PamGlyphDude.createPamIcon(ICON_BINARY, PamGuiManagerFX.iconSize));
+		binaryStorage.setGraphic(createIcon(ICON_BINARY));
 
 		PamButton storageManager=new PamButton("Storage Manager..."); 
 		storageManager.setOnAction((action)->{
@@ -256,35 +265,34 @@ public class PamSettingsMenuPane extends PamVBox {
 			}
 		});
 		styleButton(storageManager);
-		storageManager.setGraphic(PamGlyphDude.createPamIcon(ICON_STORAGE_MGR, PamGuiManagerFX.iconSize));		
+		storageManager.setGraphic(createIcon(ICON_STORAGE_MGR));		
 		
 		PamButton help=new PamButton("Help...");
 		styleButton(help);
-		help.setGraphic(PamGlyphDude.createPamIcon(ICON_HELP, 
-				 PamGuiManagerFX.iconSize));
+		help.setGraphic(createIcon(ICON_HELP));
 		help.setOnAction(e -> HelpManager.getInstance().openHelp());
 		
 		PamButton about=new PamButton("About..."); 
 		styleButton(about);
 		about.setOnAction(e -> PamGuiActionsFX.showAbout(getScene() == null ? null : getScene().getWindow()));
-		about.setGraphic(PamGlyphDude.createPamIcon(ICON_ABOUT, PamGuiManagerFX.iconSize));
+		about.setGraphic(createIcon(ICON_ABOUT));
 
 		PamButton website=new PamButton("Website"); 
 		styleButton(website);
 		website.setOnAction(e -> PamGuiActionsFX.openWebsite());
-		website.setGraphic(PamGlyphDude.createPamIcon(ICON_WEBSITE, PamGuiManagerFX.iconSize));
+		website.setGraphic(createIcon(ICON_WEBSITE));
 		
 		PamButton contact=new PamButton("Found a bug?"); 
 		styleButton(contact);
 		contact.setTooltip(new Tooltip("Contact and support"));
 		contact.setOnAction(e -> PamGuiActionsFX.openContact());
-		contact.setGraphic(PamGlyphDude.createPamIcon(ICON_BUG, PamGuiManagerFX.iconSize));
+		contact.setGraphic(createIcon(ICON_BUG));
 		
 		PamButton checkForUpdates=new PamButton("Check for updates"); 
 		styleButton(checkForUpdates);
 		checkForUpdates.setTooltip(new Tooltip("Open the PAMGuard releases page"));
 		checkForUpdates.setOnAction(e -> PamGuiActionsFX.checkForUpdates());
-		checkForUpdates.setGraphic(PamGlyphDude.createPamIcon(ICON_UPDATES, PamGuiManagerFX.iconSize));
+		checkForUpdates.setGraphic(createIcon(ICON_UPDATES));
 
 		// ---------- Colour scheme ----------
 		// Light, Light/Dark, Dark or Night. The same choice is in General Settings.
@@ -303,8 +311,7 @@ public class PamSettingsMenuPane extends PamVBox {
 
 		Label darkModeLabel = new Label("Colours");
 		darkModeLabel.setAlignment(Pos.CENTER_LEFT);
-		darkModeLabel.setPadding(new Insets(0, 0, 0, 15));
-		darkModeLabel.setGraphic(PamGlyphDude.createPamIcon(PamGuiActionsFX.ICON_COLOUR_MODE, PamGuiManagerFX.iconSize));
+		darkModeLabel.setGraphic(createIcon(PamGuiActionsFX.ICON_COLOUR_MODE));
 
 		PamHBox darkModeToggleBox = new PamHBox();
 		darkModeToggleBox.setAlignment(Pos.CENTER_RIGHT);
@@ -312,11 +319,7 @@ public class PamSettingsMenuPane extends PamVBox {
 		darkModeToggleBox.getChildren().add(colourModeChoice);
 		darkModeToggleBox.setMaxWidth(Double.MAX_VALUE);
 
-		PamHBox darkModeBox = new PamHBox(darkModeLabel, darkModeToggleBox);
-		HBox.setHgrow(darkModeToggleBox, Priority.ALWAYS);
-		darkModeBox.setAlignment(Pos.CENTER_LEFT);
-		darkModeBox.setSpacing(5);
-		darkModeBox.setPadding(new Insets(0, 5, 5, 0));
+		PamHBox darkModeBox = createSettingRow(darkModeLabel, darkModeToggleBox);
 		// --------------------------------------
 
 		// ---------- Theme ----------
@@ -362,13 +365,53 @@ public class PamSettingsMenuPane extends PamVBox {
 	}
 	
 	public void styleButton(Labeled control){
-		Insets buttonInsets=new Insets(0,leftInset,0,leftInset);
 		control.setAlignment(Pos.CENTER_LEFT);
-		control.setStyle("-fx-alignment: center-left;");
-		control.setPadding(buttonInsets);
-		control.getStyleClass().add("square-button-trans");
+		control.setStyle(ITEM_STYLE);
+		control.getStyleClass().addAll("square-button-trans", "pam-side-bar-item");
+		control.setMaxWidth(Double.MAX_VALUE);
 		control.setPrefWidth(Double.MAX_VALUE);
-		control.setPrefHeight(40);
+		setRowHeight(control);
+	}
+
+	/**
+	 * Make a side bar icon: the glyph centred in a fixed width box so that the
+	 * text of every item starts at the same x.
+	 * @param iconCode - the Ikonli icon code.
+	 * @return the icon node.
+	 */
+	public static Node createIcon(String iconCode) {
+		StackPane box = new StackPane(PamGlyphDude.createPamIcon(iconCode, PamGuiManagerFX.iconSize));
+		box.setMinWidth(ICON_BOX_WIDTH);
+		box.setPrefWidth(ICON_BOX_WIDTH);
+		box.setMaxWidth(ICON_BOX_WIDTH);
+		return box;
+	}
+
+	/**
+	 * Make a side bar row with a label (with an icon) on the left and a control,
+	 * such as a choice box or toggle buttons, on the right. The row is the same
+	 * height as the buttons and its label lines up with their text and icons.
+	 * @param label - the label, with its icon set by {@link #createIcon(String)}.
+	 * @param control - the control, put on the right of the row.
+	 * @return the row.
+	 */
+	public PamHBox createSettingRow(Labeled label, Region control) {
+		label.setStyle(ITEM_STYLE);
+		label.setMinWidth(Region.USE_PREF_SIZE);
+		control.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(control, Priority.ALWAYS);
+		PamHBox row = new PamHBox(label, control);
+		row.setAlignment(Pos.CENTER_LEFT);
+		row.setSpacing(5);
+		row.setPadding(new Insets(0, 10, 0, 0));
+		setRowHeight(row);
+		return row;
+	}
+
+	private static void setRowHeight(Region region) {
+		region.setMinHeight(ROW_HEIGHT);
+		region.setPrefHeight(ROW_HEIGHT);
+		region.setMaxHeight(ROW_HEIGHT);
 	}
 	
 	/**

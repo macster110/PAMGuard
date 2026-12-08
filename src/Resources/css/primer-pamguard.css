@@ -631,3 +631,9 @@
 .tooltip.module-tooltip .module-tooltip-hint {
     -fx-font-style: italic;
 }
+
+/* Menu buttons in the settings side bar (PamSettingsMenuPane): Atlanta pads the
+   label inside a menu button, which pushed their icons right of the other items. */
+.pam-side-bar-item.menu-button > .label {
+  -fx-padding: 0;
+}
