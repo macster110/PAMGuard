@@ -337,8 +337,7 @@ public class PamGuiActionsFX {
 		checkLogs.setOnAction(e -> PamSettingManager.getInstance().setCheckLogFileErrors(checkLogs.isSelected()));
 		logMenu.getItems().addAll(openLog, enableLog, checkLogs);
 
-		menuItems.add(createColourModeMenu(withIcons));
-		menuItems.add(new SeparatorMenuItem());
+		// the colour scheme has its own control next to General Settings, so it is not repeated here.
 		menuItems.add(time);
 		menuItems.add(timeZone);
 		menuItems.add(new SeparatorMenuItem());

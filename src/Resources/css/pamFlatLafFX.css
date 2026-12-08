@@ -413,3 +413,10 @@
 .tooltip.module-tooltip .module-tooltip-hint {
     -fx-font-style: italic;
 }
+
+/* Menu separators (menu bar and pop up menus). The FlatLaf sheets give the
+   separator no padding, so it was a 1 pixel line jammed between two items and
+   hard to see. Give it room above and below, as FlatLaf does in Swing. */
+.context-menu .separator:horizontal {
+    -fx-padding: 4 0 3 0;
+}

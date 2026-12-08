@@ -301,7 +301,9 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 		saveConfigAs.setOnAction(e -> PamGuiActionsFX.saveSettingsAs(primaryStage));
 
 		MenuItem quit = new MenuItem("Quit PAMGuard");
-		quit.setOnAction(e -> primaryStage.close());
+		// go through the same checks as closing the window (stop processing, save settings, exit).
+		// Stage.close() alone skips the close request handler, so PAMGuard never shut down properly.
+		quit.setOnAction(e -> pamStop(new WindowEvent(primaryStage, WindowEvent.WINDOW_CLOSE_REQUEST)));
 
 		fileMenu.getItems().addAll(saveConfig, saveConfigAs, new SeparatorMenuItem(), quit);
 
@@ -313,19 +315,12 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 		// General settings opens via the first PamGuiFX if available
 		PamGuiActionsFX.createGeneralSettingsItems(generalSettings.getItems(), !screenMenuBar);
 
-		// Module Settings submenu — populated dynamically when the menu is shown
+		// Module Settings submenu. A Menu with no items never shows its sub menu (and the macOS
+		// screen menu bar leaves it out altogether), so the list of modules is built when the
+		// Settings menu opens, before the sub menu is needed, not when the sub menu opens.
 		Menu moduleSettings = new Menu("Module Settings");
 		setMenuItemGraphic(moduleSettings, PamSettingsMenuPane.ICON_MODULE_SETTINGS);
-		moduleSettings.setOnShowing(e -> {
-			moduleSettings.getItems().clear();
-			int nUnits = PamController.getInstance().getNumControlledUnits();
-			for (int i = 0; i < nUnits; i++) {
-				final int n = i;
-				MenuItem mi = new MenuItem(PamController.getInstance().getControlledUnit(i).getUnitName());
-				mi.setOnAction(ev -> menuBarOpenSettingsDialog(PamController.getInstance().getControlledUnit(n)));
-				moduleSettings.getItems().add(mi);
-			}
-		});
+		fillModuleSettingsMenu(moduleSettings);
 
 		// Sound medium submenu
 		Menu mediumMenu = new Menu("Sound Medium");
@@ -351,11 +346,13 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 		});
 		mediumMenu.getItems().addAll(waterItem, airItem);
 
-		// Colour scheme: Light, Light/Dark, Dark or Night. Also in General Settings.
-		Menu colourModeMenu = PamGuiActionsFX.createColourModeMenu(true);
+		// Colour scheme: Light, Light/Dark, Dark or Night.
+		Menu colourModeMenu = PamGuiActionsFX.createColourModeMenu(!screenMenuBar);
 
 		settingsMenu.getItems().addAll(generalSettings, moduleSettings, new SeparatorMenuItem(),
 				mediumMenu, colourModeMenu);
+		// modules come and go, so remake the module list each time the Settings menu opens.
+		settingsMenu.setOnShowing(e -> fillModuleSettingsMenu(moduleSettings));
 
 		// ── Storage menu ──────────────────────────────────────────────────────
 		Menu storageMenu = new Menu("Storage");
@@ -431,6 +428,27 @@ public class PamGuiManagerFX implements PAMControllerGUI, PamSettings {
 
 		menuBar.getMenus().addAll(fileMenu, settingsMenu, storageMenu, helpMenu);
 		return menuBar;
+	}
+
+	/**
+	 * Fill the Module Settings menu of the menu bar with one item for each module.
+	 * @param moduleSettings - the menu.
+	 */
+	private void fillModuleSettingsMenu(Menu moduleSettings) {
+		moduleSettings.getItems().clear();
+		PamController pamController = PamController.getInstance();
+		int nUnits = pamController.getNumControlledUnits();
+		for (int i = 0; i < nUnits; i++) {
+			final PamControlledUnit unit = pamController.getControlledUnit(i);
+			MenuItem mi = new MenuItem(unit.getUnitName() + "...");
+			mi.setOnAction(ev -> menuBarOpenSettingsDialog(unit));
+			moduleSettings.getItems().add(mi);
+		}
+		if (nUnits == 0) {
+			MenuItem none = new MenuItem("No modules");
+			none.setDisable(true);
+			moduleSettings.getItems().add(none);
+		}
 	}
 
 	/**

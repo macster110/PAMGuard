@@ -75,7 +75,7 @@ public class ModuleOrderDialogFX {
 		buttons.setAlignment(Pos.TOP_CENTER);
 		buttons.setPadding(new Insets(0, 0, 0, 10));
 
-		Label info = new Label("Modules are set up and started in this order. Select a module and move it up or down.");
+		Label info = new Label("Modules are set up and started in this order.\nSelect a module and move it up or down.");
 		info.setWrapText(true);
 		info.setMaxWidth(520);
 		info.setPadding(new Insets(0, 0, 10, 0));
