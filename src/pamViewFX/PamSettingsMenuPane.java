@@ -74,6 +74,7 @@ public class PamSettingsMenuPane extends PamVBox {
 	public static final String ICON_WEBSITE       = "mdi2e-earth";
 	public static final String ICON_BUG           = "mdi2b-bug";
 	public static final String ICON_UPDATES       = "mdi2r-refresh";
+	public static final String ICON_THEME         = "mdi2p-palette-outline";
 	// ─────────────────────────────────────────────────────────────────────────
 
 	private double leftInset=60;
@@ -318,7 +319,38 @@ public class PamSettingsMenuPane extends PamVBox {
 		darkModeBox.setPadding(new Insets(0, 5, 5, 0));
 		// --------------------------------------
 
-		this.getChildren().addAll(settingsLabel, saveConfig, saveConfigAs, new Separator(), darkModeBox, mediumToggleBox, generalSettings, settings, new Separator(),
+		// ---------- Theme ----------
+		// FlatLaf (matches the Swing GUI) or AtlantaFX. Switches straight away.
+		javafx.scene.control.ChoiceBox<PamStylesManagerFX.FXTheme> themeChoice = new javafx.scene.control.ChoiceBox<>();
+		themeChoice.getItems().setAll(PamStylesManagerFX.FXTheme.values());
+		themeChoice.setValue(PamStylesManagerFX.getFXTheme());
+		themeChoice.setTooltip(new Tooltip("FlatLaf, which matches the Swing GUI, or the AtlantaFX theme. "
+				+ "Changes straight away and is remembered next time PAMGuard starts"));
+		themeChoice.valueProperty().addListener((obs, oldVal, theme) -> {
+			if (theme != null && theme != PamStylesManagerFX.getFXTheme()) {
+				PamStylesManagerFX.setFXTheme(theme);
+			}
+		});
+		PamStylesManagerFX.themeProperty().addListener((o, a, b) -> themeChoice.setValue(b));
+
+		Label themeLabel = new Label("Theme");
+		themeLabel.setAlignment(Pos.CENTER_LEFT);
+		themeLabel.setPadding(new Insets(0, 0, 0, 15));
+		themeLabel.setGraphic(PamGlyphDude.createPamIcon(ICON_THEME, PamGuiManagerFX.iconSize));
+
+		PamHBox themeChoiceBox = new PamHBox();
+		themeChoiceBox.setAlignment(Pos.CENTER_RIGHT);
+		themeChoiceBox.getChildren().add(themeChoice);
+		themeChoiceBox.setMaxWidth(Double.MAX_VALUE);
+
+		PamHBox themeBox = new PamHBox(themeLabel, themeChoiceBox);
+		HBox.setHgrow(themeChoiceBox, Priority.ALWAYS);
+		themeBox.setAlignment(Pos.CENTER_LEFT);
+		themeBox.setSpacing(5);
+		themeBox.setPadding(new Insets(0, 5, 5, 0));
+		// --------------------------------------
+
+		this.getChildren().addAll(settingsLabel, saveConfig, saveConfigAs, new Separator(), themeBox, darkModeBox, mediumToggleBox, generalSettings, settings, new Separator(),
 				storageManager, database, binaryStorage, new Separator(), help, checkForUpdates, website, contact, about);
 
 	}

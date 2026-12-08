@@ -37,6 +37,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 
 import PamController.PamGUIManager;
+import PamController.startup.StartupHistory;
 import PamView.ColourScheme;
 import PamView.PamColors;
 
@@ -99,27 +100,136 @@ public class PamStylesManagerFX {
 		 * Matches the FlatLaf look and feel of the Swing GUI - see
 		 * {@link PamFlatLafStyle}.
 		 */
-		FLATLAF,
+		FLATLAF("FlatLaf", "Matches the look of the Swing GUI"),
 
 		/**
 		 * The AtlantaFX Primer theme - see {@link PamAtlantaStyle}.
 		 */
-		ATLANTA
+		ATLANTA("Atlanta", "The AtlantaFX Primer theme");
+
+		private final String label;
+
+		private final String description;
+
+		private FXTheme(String label, String description) {
+			this.label = label;
+			this.description = description;
+		}
+
+		/**
+		 * @return name to show the user.
+		 */
+		public String getLabel() {
+			return label;
+		}
+
+		/**
+		 * @return a sentence describing the theme, e.g. for a tool tip.
+		 */
+		public String getDescription() {
+			return description;
+		}
+
+		@Override
+		public String toString() {
+			return label;
+		}
 	}
 
 	/**
-	 * The theme of the JavaFX GUI. Hard coded: change it to {@link FXTheme#ATLANTA}
-	 * to go back to the AtlantaFX Primer theme. Doesn't affect the Swing GUI.
+	 * The theme used when the user has never picked one.
 	 */
-	public static final FXTheme FX_THEME = FXTheme.FLATLAF;
+	public static final FXTheme DEFAULT_FX_THEME = FXTheme.FLATLAF;
 
 	/**
-	 * Make a new instance of the style the JavaFX GUI uses (see {@link #FX_THEME}).
+	 * The theme of the JavaFX GUI. Null until first asked for, when it is read from
+	 * the start up history (see {@link StartupHistory#getFXTheme()}), so that the
+	 * user's choice is kept from one run to the next and is known before any
+	 * configuration has been loaded. Doesn't affect the Swing GUI.
+	 */
+	private static FXTheme fxTheme;
+
+	/**
+	 * Property holding the theme, so that controls showing it keep in step. Made
+	 * when first asked for; JavaFX thread only.
+	 */
+	private static javafx.beans.property.ObjectProperty<FXTheme> themeProperty;
+
+	/**
+	 * @return the theme the JavaFX GUI uses.
+	 */
+	public static synchronized FXTheme getFXTheme() {
+		if (fxTheme == null) {
+			fxTheme = DEFAULT_FX_THEME;
+			String name = StartupHistory.getInstance().getFXTheme();
+			if (name != null) {
+				for (FXTheme theme : FXTheme.values()) {
+					if (theme.name().equalsIgnoreCase(name)) {
+						fxTheme = theme;
+					}
+				}
+			}
+		}
+		return fxTheme;
+	}
+
+	/**
+	 * Change the theme of the JavaFX GUI while it is running. Every registered
+	 * display, scene and window is restyled straight away (see
+	 * {@link #updateStyles()}), and the choice is saved so that PAMGuard (and its
+	 * start up dialog) use it next time. Does nothing in the Swing GUI.
+	 *
+	 * @param theme the new theme.
+	 */
+	public static void setFXTheme(FXTheme theme) {
+		if (theme == null) {
+			return;
+		}
+		synchronized (PamStylesManagerFX.class) {
+			if (theme == getFXTheme()) {
+				return;
+			}
+			fxTheme = theme;
+		}
+		StartupHistory history = StartupHistory.getInstance();
+		history.setFXTheme(theme.name());
+		history.save();
+		if (PamGUIManager.isFX()) {
+			PamStylesManagerFX manager = getPamStylesManagerFX();
+			manager.setCurStyle(createFXStyle());
+			manager.updateStyles();
+		}
+		if (themeProperty != null) {
+			if (Platform.isFxApplicationThread()) {
+				themeProperty.set(theme);
+			}
+			else {
+				Platform.runLater(() -> themeProperty.set(theme));
+			}
+		}
+	}
+
+	/**
+	 * A property holding the theme, updated whenever it is changed with
+	 * {@link #setFXTheme(FXTheme)}. Use on the JavaFX thread only.
+	 *
+	 * @return the theme property.
+	 */
+	public static javafx.beans.property.ObjectProperty<FXTheme> themeProperty() {
+		if (themeProperty == null) {
+			themeProperty = new javafx.beans.property.SimpleObjectProperty<FXTheme>(getFXTheme());
+		}
+		return themeProperty;
+	}
+
+	/**
+	 * Make a new instance of the style the JavaFX GUI uses (see
+	 * {@link #getFXTheme()}).
 	 *
 	 * @return the JavaFX GUI style.
 	 */
 	public static PamDefaultStyle createFXStyle() {
-		switch (FX_THEME) {
+		switch (getFXTheme()) {
 		case ATLANTA:
 			return new PamAtlantaStyle();
 		case FLATLAF:
@@ -130,10 +240,10 @@ public class PamStylesManagerFX {
 
 	/**
 	 * @return true if the JavaFX GUI uses the AtlantaFX theme (see
-	 *         {@link #FX_THEME}).
+	 *         {@link #getFXTheme()}).
 	 */
 	public static boolean isAtlantaTheme() {
-		return FX_THEME == FXTheme.ATLANTA;
+		return getFXTheme() == FXTheme.ATLANTA;
 	}
 
 	/**

@@ -48,6 +48,7 @@ public class StartupHistory {
 	private static final String LINE_MODE = "MODE";
 	private static final String LINE_DARK = "DARK";
 	private static final String LINE_JAVAFX = "JAVAFX";
+	private static final String LINE_FXTHEME = "FXTHEME";
 	private static final String LINE_ENTRY = "E";
 	private static final String LINE_HIDDEN = "H";
 
@@ -72,6 +73,12 @@ public class StartupHistory {
 	 * True if the JavaFX GUI was chosen last time the start up dialog offered it. 
 	 */
 	private boolean javaFX = true;
+
+	/**
+	 * Name of the theme picked for the JavaFX GUI (a PamStylesManagerFX.FXTheme
+	 * name), or null if none has been picked.
+	 */
+	private String fxTheme = null;
 
 	private boolean loaded = false;
 
@@ -134,6 +141,9 @@ public class StartupHistory {
 		case LINE_JAVAFX:
 			javaFX = "1".equals(bits[1].trim());
 			break;
+		case LINE_FXTHEME:
+			fxTheme = bits[1].trim();
+			break;
 		case LINE_MODE:
 			lastMode = Integer.parseInt(bits[1].trim()) == MODE_VIEWER ? MODE_VIEWER : MODE_NORMAL;
 			break;
@@ -168,6 +178,10 @@ public class StartupHistory {
 			writer.newLine();
 			writer.write(LINE_JAVAFX + "\t" + (javaFX ? "1" : "0"));
 			writer.newLine();
+			if (fxTheme != null) {
+				writer.write(LINE_FXTHEME + "\t" + fxTheme);
+				writer.newLine();
+			}
 			for (StartupEntry e : entries) {
 				writer.write(String.format("%s\t%d\t%s\t%d\t%s", LINE_ENTRY, e.getMode(), e.isFavourite() ? "1" : "0",
 						e.getLastOpened(), e.getFile().getAbsolutePath()));
@@ -343,6 +357,20 @@ public class StartupHistory {
 
 	public synchronized void setJavaFX(boolean javaFX) {
 		this.javaFX = javaFX;
+	}
+
+	/**
+	 * @return the name of the theme last picked for the JavaFX GUI (a
+	 *         PamStylesManagerFX.FXTheme name), or null if none has been picked.
+	 */
+	public synchronized String getFXTheme() {
+		load();
+		return fxTheme;
+	}
+
+	public synchronized void setFXTheme(String fxTheme) {
+		load();
+		this.fxTheme = fxTheme;
 	}
 
 	public synchronized void setLastMode(int lastMode) {
