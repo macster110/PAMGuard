@@ -338,19 +338,14 @@ public class PamSettingsMenuPane extends PamVBox {
 
 		Label themeLabel = new Label("Theme");
 		themeLabel.setAlignment(Pos.CENTER_LEFT);
-		themeLabel.setPadding(new Insets(0, 0, 0, 15));
-		themeLabel.setGraphic(PamGlyphDude.createPamIcon(ICON_THEME, PamGuiManagerFX.iconSize));
+		themeLabel.setGraphic(createIcon(ICON_THEME));
 
 		PamHBox themeChoiceBox = new PamHBox();
 		themeChoiceBox.setAlignment(Pos.CENTER_RIGHT);
 		themeChoiceBox.getChildren().add(themeChoice);
 		themeChoiceBox.setMaxWidth(Double.MAX_VALUE);
 
-		PamHBox themeBox = new PamHBox(themeLabel, themeChoiceBox);
-		HBox.setHgrow(themeChoiceBox, Priority.ALWAYS);
-		themeBox.setAlignment(Pos.CENTER_LEFT);
-		themeBox.setSpacing(5);
-		themeBox.setPadding(new Insets(0, 5, 5, 0));
+		PamHBox themeBox = createSettingRow(themeLabel, themeChoiceBox);
 		// --------------------------------------
 
 		this.getChildren().addAll(settingsLabel, saveConfig, saveConfigAs, new Separator(), themeBox, darkModeBox, mediumToggleBox, generalSettings, settings, new Separator(),
@@ -396,7 +391,8 @@ public class PamSettingsMenuPane extends PamVBox {
 	 * @return the row.
 	 */
 	public PamHBox createSettingRow(Labeled label, Region control) {
-		label.setStyle(ITEM_STYLE);
+		// one more pixel on the left than the buttons, which have a 1 px border inset.
+		label.setStyle(ITEM_STYLE + " -fx-padding: 0 10 0 11;");
 		label.setMinWidth(Region.USE_PREF_SIZE);
 		control.setMaxWidth(Double.MAX_VALUE);
 		HBox.setHgrow(control, Priority.ALWAYS);
