@@ -680,7 +680,7 @@ public class StartupDialogFX {
 	/**
 	 * Set the style sheets for the GUI type and light or dark mode. FlatLaf for
 	 * Swing, and for JavaFX unless the JavaFX GUI uses the Atlanta theme (see
-	 * PamStylesManagerFX.FX_THEME).
+	 * PamStylesManagerFX.getFXTheme(), picked in the settings side bar).
 	 */
 	private void applyStyle(Scene scene) {
 		boolean dark = history.isDarkMode();

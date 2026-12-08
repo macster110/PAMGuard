@@ -41,7 +41,7 @@ import javafx.application.Application;
  * Follows {@link FXColourMode} in the same way as {@link PamAtlantaStyle}: the
  * displays follow the colour scheme, and the dialogs and sliding settings panes
  * are dark except in the Light mode. Which of the two styles the JavaFX GUI uses
- * is set by {@link PamStylesManagerFX#FX_THEME}.
+ * is set by {@link PamStylesManagerFX#getFXTheme()}.
  *
  * @author Jamie Macaulay
  */
