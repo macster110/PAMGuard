@@ -329,9 +329,11 @@ public final class TorchGpuInfo {
 		if (engine != null) {
 			return engine;
 		}
-		//on Windows, if the CUDA build was downloaded on an earlier run, load its DLLs
-		//in dependency order first (see preloadWindowsCudaLibraries).
-		boolean preloaded = preloadWindowsCudaLibraries(logPrefix);
+		//WORKAROUND for a DJL bug: the CUDA build of PyTorch does not load on Windows
+		//unless a matching CUDA toolkit is on the PATH. Delete this line (and the class)
+		//once DJL loads its Windows CUDA libraries in dependency order.
+		DJLWindowsCudaFix.preloadCudaLibraries(getPyTorchVersion(), getFlavorOverride(), logPrefix);
+
 		try {
 			engine = Engine.getEngine(PYTORCH_ENGINE);
 			engineError = null;
@@ -341,21 +343,6 @@ public final class TorchGpuInfo {
 			engineError = e;
 			System.err.println(logPrefix + ": could not load the PyTorch " + getPyTorchVersion()
 					+ " native library (" + describeError(e) + ")");
-		}
-
-		//the CUDA build may only just have been downloaded - preload its DLLs and retry.
-		if (!preloaded && preloadWindowsCudaLibraries(logPrefix)) {
-			try {
-				engine = Engine.getEngine(PYTORCH_ENGINE);
-				engineError = null;
-				System.out.println(logPrefix + ": the CUDA build of PyTorch loaded after preloading its libraries.");
-				return engine;
-			}
-			catch (Throwable e) {
-				engineError = e;
-				System.err.println(logPrefix + ": the CUDA build of PyTorch still could not be loaded ("
-						+ describeError(e) + ")");
-			}
 		}
 
 		//try the CPU build if DJL picked a CUDA one and the user did not force it.
@@ -378,99 +365,6 @@ public final class TorchGpuInfo {
 		}
 		printLoadAdvice(logPrefix);
 		return null;
-	}
-
-	/**
-	 * Windows only: load the DLLs of a downloaded CUDA build of PyTorch in
-	 * dependency order.
-	 * <p>
-	 * DJL loads the DLLs in its cache folder (e.g.
-	 * {@code ~/.djl.ai/pytorch/2.7.1-cu128-win-x86_64}) in alphabetical order with
-	 * {@code System.load}. Windows does not look in a DLL's own folder for the DLLs
-	 * it depends on, so cublas64_12.dll fails ("Can't find dependent libraries")
-	 * because cublasLt64_12.dll, which comes after it alphabetically, is not loaded
-	 * yet. This only works by luck if a CUDA 12 toolkit is on the PATH; with a
-	 * CUDA 13 toolkit the CUDA 12 DLL names do not exist and the CUDA build never
-	 * loads. Once a DLL is loaded Windows resolves later dependencies on it by
-	 * name, so loading the folder in repeated passes - retrying the ones that
-	 * failed until no more load - gets every DLL in, whatever the order.
-	 *
-	 * @param logPrefix - prefix for log messages.
-	 * @return true if a CUDA build folder was found and at least one DLL loaded.
-	 */
-	private static boolean preloadWindowsCudaLibraries(String logPrefix) {
-		String os = System.getProperty("os.name", "").toLowerCase(Locale.ROOT);
-		if (!os.contains("win")) {
-			return false;
-		}
-		String flavor = getFlavorOverride();
-		if (flavor != null && !flavor.startsWith("cu")) {
-			return false;
-		}
-		java.io.File cudaDir = null;
-		try {
-			java.io.File cacheDir = ai.djl.util.Utils.getEngineCacheDir("pytorch").toFile();
-			String version = getPyTorchVersion();
-			java.io.File[] dirs = cacheDir.listFiles(f -> f.isDirectory()
-					&& f.getName().startsWith(version + "-cu") && f.getName().endsWith("-win-x86_64"));
-			if (dirs == null || dirs.length == 0) {
-				return false;
-			}
-			if (flavor != null) {
-				for (java.io.File d : dirs) {
-					if (d.getName().contains("-" + flavor + "-")) cudaDir = d;
-				}
-			}
-			else {
-				//newest CUDA build if there are several.
-				java.util.Arrays.sort(dirs);
-				cudaDir = dirs[dirs.length - 1];
-			}
-		}
-		catch (Throwable e) {
-			return false;
-		}
-		if (cudaDir == null) {
-			return false;
-		}
-		java.io.File[] files = cudaDir.listFiles(f -> {
-			String n = f.getName().toLowerCase(Locale.ROOT);
-			//not DJL's own JNI library (DJL loads that itself) or the alternative nvrtc.
-			return n.endsWith(".dll") && !n.contains("djl_torch") && !n.endsWith(".alt.dll");
-		});
-		if (files == null || files.length == 0) {
-			return false;
-		}
-		List<java.io.File> remaining = new ArrayList<>(java.util.Arrays.asList(files));
-		int loaded = 0;
-		boolean progress = true;
-		while (progress && !remaining.isEmpty()) {
-			progress = false;
-			java.util.Iterator<java.io.File> it = remaining.iterator();
-			while (it.hasNext()) {
-				java.io.File f = it.next();
-				try {
-					System.load(f.getAbsolutePath());
-					it.remove();
-					loaded++;
-					progress = true;
-				}
-				catch (Throwable e) {
-					//a dependency is not loaded yet - try again on the next pass.
-				}
-			}
-		}
-		System.out.println(logPrefix + ": preloaded " + loaded + " of " + files.length
-				+ " CUDA PyTorch libraries from " + cudaDir);
-		if (!remaining.isEmpty()) {
-			StringBuilder sb = new StringBuilder();
-			for (java.io.File f : remaining) {
-				if (sb.length() > 0) sb.append(", ");
-				sb.append(f.getName());
-			}
-			System.err.println(logPrefix + ": could not load: " + sb);
-		}
-		return loaded > 0;
 	}
 
 	/**
