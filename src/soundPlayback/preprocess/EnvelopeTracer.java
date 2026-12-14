@@ -69,6 +69,20 @@ public class EnvelopeTracer implements PlaybackPreprocess, PamSettings {
 			return inputDataUnit;
 		}
 		int chan = PamUtils.getSingleChannel(inputDataUnit.getChannelBitmap());
+		if (chan < 0) {
+			return inputDataUnit;
+		}
+		/*
+		 * Filters are normally made in reset(), but data can arrive before that
+		 * has been called, e.g. when acquisition flushes its buffers on Stop after
+		 * failing to start (no valid sound file). Make them on demand. 
+		 */
+		if (filterData == null || chan >= filterData.length || preFilters[chan] == null) {
+			prepareFilters();
+			if (filterData == null || chan >= filterData.length || preFilters[chan] == null) {
+				return inputDataUnit;
+			}
+		}
 		if (filterData[chan] == null || filterData[chan].length != rawData.length) {
 			filterData[chan] = new double[rawData.length];
 		}
