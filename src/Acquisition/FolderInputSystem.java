@@ -33,9 +33,9 @@ import javax.swing.Timer;
 import javax.swing.border.TitledBorder;
 
 import Acquisition.filedate.FileDateDialogStrip;
+import PamModel.SMRUEnable;
 import Acquisition.fileselect.FileSelection;
 import Acquisition.fileselect.FileSelectionDialog;
-import Acquisition.fileselect.FileSelectionPanel;
 import Acquisition.fileselect.SoundFileLister;
 import Acquisition.fileselect.SampleRateCheck;
 import Acquisition.fileselect.SoundFileInfo;
@@ -99,10 +99,35 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 
 	private JButton checkFiles;
 
+	private boolean selectMenuShowing;
+
 	/**
-	 * Table of selected files and folders in the Swing dialog.
+	 * Warning shown before the multiple folder dialog opens.
 	 */
-	private FileSelectionPanel fileSelectionPanel;
+	public static final String MULTI_FOLDER_WARNING = "Selecting multiple folders is for processing several "
+			+ "folders of sequential data from a single recording device, for example a long deployment whose "
+			+ "files have been split across several folders. The files from all folders are processed as one "
+			+ "continuous data set, in time order.\n\nIt is NOT for processing data from multiple "
+			+ "devices. To process data from several devices, use the Batch Processing module instead, which "
+			+ "processes each device's data separately.";
+
+	/**
+	 * Show the warning about what multiple folders are for. Shown before the multiple
+	 * folder dialog opens, until the user ticks the box to stop seeing it.
+	 * @param parent parent window for Swing, may be null in the JavaFX GUI.
+	 * @return true to carry on, false if the user cancelled.
+	 */
+	public static boolean showMultiFolderWarning(java.awt.Window parent) {
+		int ans;
+		if (PamGUIManager.isFX()) {
+			ans = WarnOnce.showWarning("Multiple folders", MULTI_FOLDER_WARNING, WarnOnce.OK_CANCEL_OPTION);
+		}
+		else {
+			ans = WarnOnce.showWarning(parent, "Multiple folders", MULTI_FOLDER_WARNING.replace("\n", "<br>"),
+					WarnOnce.OK_CANCEL_OPTION);
+		}
+		return ans != WarnOnce.CANCEL_OPTION;
+	}
 
 	/**
 	 * Set when the user changes the selection, so that the next file list is checked
@@ -306,7 +331,7 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		fileNameCombo.setMinimumSize(new Dimension(30,2));
 		fileNameCombo.addActionListener(new FileComboListener());
 		constraints.gridx = 0;
-		constraints.gridy = 2;
+		constraints.gridy = 1;
 		constraints.gridwidth = 2;
 		constraints.fill = GridBagConstraints.NONE;
 		constraints.anchor = GridBagConstraints.WEST;
@@ -317,16 +342,31 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 				makeSelFileList(folderInputParameters.getSelectedFiles());
 			}
 		});
-		// table of the selected files and folders, with small icon buttons on the right.
-		constraints.gridx = 0;
+		constraints.gridx = 2;
 		constraints.gridy = 1;
-		constraints.gridwidth = 3;
-		constraints.fill = GridBagConstraints.BOTH;
-		constraints.anchor = GridBagConstraints.WEST;
-		fileSelectionPanel = new FileSelectionPanel(this);
-		addComponent(p, fileSelectionPanel.getComponent(), constraints);
-		constraints.fill = GridBagConstraints.NONE;
-		constraints.gridy = 2;
+		constraints.gridwidth = 1;
+		constraints.anchor = GridBagConstraints.EAST;
+		addComponent(p, fileSelect = new JButton("Select Folder or Files"), constraints);
+		fileSelect.addActionListener(new FindAudioFolder());
+		if (SMRUEnable.isEnable()) {
+			/*
+			 * Right click menu offering the multiple folder dialog. Only available with
+			 * the SMRU flag set, since it could be mistaken for a way of processing data
+			 * from several devices at once.
+			 */
+			fileSelect.setToolTipText("<html>Select a folder or one or more sound files.<br>"
+					+ "Right click to select multiple folders of sequential data</html>");
+			fileSelect.addMouseListener(new java.awt.event.MouseAdapter() {
+				@Override
+				public void mousePressed(java.awt.event.MouseEvent e) {
+					maybeShowSelectMenu(e);
+				}
+				@Override
+				public void mouseReleased(java.awt.event.MouseEvent e) {
+					maybeShowSelectMenu(e);
+				}
+			});
+		}
 		repeat = new JCheckBox("Repeat: At end of file list, start again");
 		constraints.gridy++;
 		constraints.gridx = 0;
@@ -453,6 +493,43 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 
 		}
 
+	}
+
+	/**
+	 * Show the right click menu of the folder select button (SMRU only), which offers
+	 * the multiple folder dialog.
+	 * @param e mouse event
+	 */
+	private void maybeShowSelectMenu(java.awt.event.MouseEvent e) {
+		if (!e.isPopupTrigger() || selectMenuShowing) {
+			return;
+		}
+		JPopupMenu menu = new JPopupMenu();
+		JMenuItem item = new JMenuItem("Select folder or files...");
+		item.addActionListener((a)->selectFolder());
+		menu.add(item);
+		item = new JMenuItem("Select multiple folders...");
+		item.setToolTipText("Process several folders of sequential data from one recording device");
+		item.addActionListener((a)->{
+			if (showMultiFolderWarning(acquisitionDialog)) {
+				showFileSelectionDialog(null);
+			}
+		});
+		menu.add(item);
+		selectMenuShowing = true;
+		menu.addPopupMenuListener(new javax.swing.event.PopupMenuListener() {
+			@Override
+			public void popupMenuWillBecomeVisible(javax.swing.event.PopupMenuEvent pe) {}
+			@Override
+			public void popupMenuWillBecomeInvisible(javax.swing.event.PopupMenuEvent pe) {
+				selectMenuShowing = false;
+			}
+			@Override
+			public void popupMenuCanceled(javax.swing.event.PopupMenuEvent pe) {
+				selectMenuShowing = false;
+			}
+		});
+		menu.show(e.getComponent(), e.getX(), e.getY());
 	}
 
 	/**
@@ -755,9 +832,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 			return 0;
 		}
 		wavListStart = System.currentTimeMillis();
-		if (fileSelectionPanel != null) {
-			fileSelectionPanel.setSearching();
-		}
 
 		if (folderInputPane==null) {
 
@@ -931,7 +1005,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 			folderInputParameters.setSelectedFiles(fc.getSelectedFiles());
 			// a new pick means all the files in it.
 			folderInputParameters.setExcludedFiles(null);
-			checkSampleRates = true;
 
 			makeSelFileList();
 			//			makeSelFileList(fc.getSelectedFiles());
@@ -990,9 +1063,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		fileListData.sort();
 		allFiles = fileListData.getListCopy();
 		removeExcludedFiles();
-		if (fileSelectionPanel != null) {
-			fileSelectionPanel.refresh();
-		}
 		if (checkSampleRates) {
 			checkSampleRates = false;
 			warnMixedSampleRates();
@@ -1353,9 +1423,6 @@ public class FolderInputSystem extends FileInputSystem implements PamSettings, D
 		if (fileInputParameters.systemType==null) fileInputParameters.systemType=getSystemType();
 
 		super.dialogSetParams();
-		if (fileSelectionPanel != null) {
-			fileSelectionPanel.refresh();
-		}
 		subFolders.setSelected(folderInputParameters.subFolders);
 		mergeFiles.setSelected(folderInputParameters.mergeFiles);
 		repeat.setSelected(folderInputParameters.repeatLoop);
