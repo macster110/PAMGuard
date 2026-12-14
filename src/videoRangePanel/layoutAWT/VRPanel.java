@@ -12,6 +12,8 @@ import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -96,6 +98,18 @@ public class VRPanel extends JPanel implements VRPane {
 		
 		jlayer.addMouseListener(vRMouseAdapter);
 		jlayer.addMouseMotionListener(vRMouseAdapter);
+		
+		//the image scaling depends on the size of the scroll pane, so needs recalculated whenever 
+		//it changes. Otherwise an image loaded before the panel is laid out (e.g. when the tab is 
+		//not showing) has zero or negative size and is never drawn. 
+		scrollPane.addComponentListener(new ComponentAdapter() {
+			@Override
+			public void componentResized(ComponentEvent e) {
+				sortScales();
+				scrollPane.revalidate();
+				VRPanel.this.repaint();
+			}
+		});
 
 	}
 	

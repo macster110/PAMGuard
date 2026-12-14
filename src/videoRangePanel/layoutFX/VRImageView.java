@@ -15,6 +15,7 @@ import javafx.scene.layout.Region;
 import pamViewFX.fxGlyphs.PamGlyphDude;
 import pamViewFX.fxNodes.PamBorderPane;
 import pamViewFX.fxNodes.PamButton;
+import pamViewFX.fxNodes.pamDialogFX.PamDialogFX;
 import videoRangePanel.pamImage.PamImage;
 
 /**
@@ -84,16 +85,31 @@ public class VRImageView extends PamBorderPane implements VRImage {
 		Image image = null ; 
         try {
 			image = new Image(currentFile.toURI().toURL().toExternalForm());
-			
-			this.pamImage = new PamImage(currentFile, vrDisplayFX.getVrControl().getImageTimeParser());
-			vrDisplayFX.getVrControl().setCurrentImage(pamImage);
-			//set slider colours. 
-			editPane.setSliderColours( image);
 		} catch (MalformedURLException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 			return false; 
 		}
+		
+		this.pamImage = new PamImage(currentFile, vrDisplayFX.getVrControl().getImageTimeParser());
+		
+		//JavaFX cannot decode some formats which ImageIO can (e.g. TIFF). In that case 
+		//use the image ImageIO loaded into the PamImage instead. 
+		if (image.isError()) {
+			if (pamImage.imageOK()) {
+				image = pamImage.getImageFX(); 
+			}
+			else {
+				System.err.println("VRImageView: Could not load image " + currentFile + ": " + 
+						(image.getException()==null ? "unknown error" : image.getException().getMessage()));
+				PamDialogFX.showWarning("Could not open the image " + currentFile.getName() + 
+						". The file may be corrupt or in a format which is not supported.");
+				return false; 
+			}
+		}
+		
+		vrDisplayFX.getVrControl().setCurrentImage(pamImage);
+		//set slider colours. 
+		editPane.setSliderColours( image);
         
         setImage(image) ;
 		return true; 
@@ -203,11 +219,13 @@ public class VRImageView extends PamBorderPane implements VRImage {
 
 	@Override
 	public int getImageHeight() {
+		if (imageView==null || imageView.getImage()==null) return -1; 
 		return (int) imageView.getImage().getHeight();
 	}
 
 	@Override
 	public int getImageWidth() {
+		if (imageView==null || imageView.getImage()==null) return -1; 
 		return (int) imageView.getImage().getWidth();
 	}
 

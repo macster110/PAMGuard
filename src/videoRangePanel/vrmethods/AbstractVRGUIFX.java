@@ -133,7 +133,6 @@ public abstract class AbstractVRGUIFX implements VROverlayFX {
 		settingsButton.getStyleClass().add("icon-button");
 //		settingsButton.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.SETTINGS, PamGuiManagerFX.iconSize));
 		settingsButton.setGraphic(PamGlyphDude.createPamIcon("mdi2c-cog", PamGuiManagerFX.iconSize));
-		settingsButton.setStyle("-fx-border-color: -fx_border_col;"); 
 		settingsButton.setOnAction((action)->{
 //			SwingUtilities.invokeLater(()->{
 //				vrControl.settingsButtonAWT(null,VRParametersDialog.HEIGHT_TAB);
@@ -197,7 +196,6 @@ public abstract class AbstractVRGUIFX implements VROverlayFX {
 		settingsButton.getStyleClass().add("icon-button");
 //		settingsButton.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.SETTINGS, PamGuiManagerFX.iconSize));
 		settingsButton.setGraphic(PamGlyphDude.createPamIcon("mdi2c-cog", PamGuiManagerFX.iconSize));
-		settingsButton.setStyle("-fx-border-color: -fx_border_col;"); 
 		settingsButton.setOnAction((action)->{
 //			SwingUtilities.invokeLater(()->{
 //				vrControl.settingsButtonAWT(null,VRParametersDialog.CAMERA_POS);

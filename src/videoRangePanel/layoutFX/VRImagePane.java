@@ -211,7 +211,7 @@ public class VRImagePane extends PamBorderPane {
 		scrollPane.setVbarPolicy(ScrollBarPolicy.ALWAYS);
 		scrollPane.setHbarPolicy(ScrollBarPolicy.ALWAYS);
 		scrollPane.prefWidthProperty().bind(mainHolder.widthProperty());
-		scrollPane.prefHeightProperty().bind(mainHolder.widthProperty());
+		scrollPane.prefHeightProperty().bind(mainHolder.heightProperty());
 
 		hidingBottomHolder= new PamBorderPane(); 
 		hidingBottomHolder.setPrefHeight(100);

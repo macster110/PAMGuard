@@ -201,7 +201,6 @@ public class VRSidePaneFX extends PamBorderPane {
 		final PamButton settingsButton = new PamButton("Settings", PamGlyphDude.createPamIcon("mdi2c-cog", PamGuiManagerFX.iconSize));
 		settingsButton.setTooltip(new Tooltip("Quick access to video range settings"));
 		settingsButton.prefWidthProperty().bind(holder.widthProperty());
-		settingsButton.setStyle("-fx-border-color: -fx_border_col;"); 
 		settingsButton.setOnAction((action)->{
 			vrDisplay.settingsButton(); 
 		});

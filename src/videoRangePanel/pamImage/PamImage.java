@@ -174,6 +174,7 @@ public class PamImage extends PamDataUnit {
 	 * @return the FX version of the Bufferred image. 
 	 */
 	public WritableImage getImageFX(){
+		if (this.image==null) return null; 
 		WritableImage image = new WritableImage((int) this.image.getWidth(), (int) this.image.getHeight()); 
 		return SwingFXUtils.toFXImage(this.image, image);
 	}

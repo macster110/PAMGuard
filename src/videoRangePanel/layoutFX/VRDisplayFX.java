@@ -352,8 +352,7 @@ public class VRDisplayFX extends PamBorderPane implements VRPane {
 
 	@Override
 	public int getImageHeight() {
-		// TODO Auto-generated method stub
-		return 0;
+		return this.vrImagePane.getImageHeight();
 	}
 
 	@Override

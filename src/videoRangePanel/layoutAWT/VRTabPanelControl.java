@@ -17,6 +17,7 @@ import javax.swing.event.ChangeListener;
 import videoRangePanel.VRControl;
 import videoRangePanel.VRPane;
 import videoRangePanel.VRTabPane;
+import PamView.dialog.PamDialog;
 import PamView.hidingpanel.TabbedHidingPane;
 import PamView.panel.CornerLayout;
 import PamView.panel.CornerLayoutContraint;
@@ -74,16 +75,27 @@ public class VRTabPanelControl extends VRTabPane {
 		imageSidePanels.addTab("Image Controls",new ImageIcon(ClassLoader
 				.getSystemResource("Resources/SettingsButtonSmallWhite.png")),imageControls,false);
 		imageSidePanels.setOpaque(false);
+		//start with the metadata and image control tabs folded away so they do not cover the image. 
+		for (int i=0; i<2; i++) {
+			if (imageSidePanels.getTabPanel(i)!=null) imageSidePanels.getTabPanel(i).showPanel(false);
+		}
 		imageSidePanels.revalidate();
 		
-		//need to use corner layout in order to have panels layered on top of each other
+		//need to use corner layout in order to have panels layered on top of each other. 
+		//A JLayeredPane has no layout manager by default, so without one every child is left
+		//at zero size and the image never shows. The image panel fills the pane and the 
+		//hiding metadata/image control tabs sit on top of it on the right hand side. 
 		CornerLayoutContraint c = new CornerLayoutContraint();
 		imageAndSidePanel = new JLayeredPane();
-//		imageAndSidePanel.setLayout(new CornerLayout(c));
+		imageAndSidePanel.setLayout(new CornerLayout(c));
+		
 		c.anchor = CornerLayoutContraint.EAST;
-		imageAndSidePanel.add(imageSidePanels, c,JLayeredPane.POPUP_LAYER);
+		imageAndSidePanel.setLayer(imageSidePanels, JLayeredPane.PALETTE_LAYER);
+		imageAndSidePanel.add(imageSidePanels, c);
+		
 		c.anchor = CornerLayoutContraint.FILL;	
-		imageAndSidePanel.add(vrPanel, c,JLayeredPane.FRAME_CONTENT_LAYER);
+		imageAndSidePanel.setLayer(vrPanel, JLayeredPane.DEFAULT_LAYER);
+		imageAndSidePanel.add(vrPanel, c);
 		imageAndSidePanel.setOpaque(false);
 
 			
@@ -224,7 +236,13 @@ public class VRTabPanelControl extends VRTabPane {
 	
 	@Override
 	public boolean openImageFile(File file) {
-		return vrPanel.loadImageFromFile(file);
+		boolean ok = vrPanel.loadImageFromFile(file);
+		if (!ok) {
+			PamDialog.showWarning(vrControl.getGuiFrame(), "Could not open image", 
+					"Could not open " + (file == null ? "the image" : file.getName()) + 
+					". The file may be corrupt or in a format which is not supported (e.g. HEIC).");
+		}
+		return ok;
 	}
 	
 	/**
