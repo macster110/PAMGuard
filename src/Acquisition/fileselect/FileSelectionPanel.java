@@ -31,7 +31,6 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 import org.kordamp.ikonli.materialdesign2.MaterialDesignD;
 import org.kordamp.ikonli.materialdesign2.MaterialDesignF;
-import org.kordamp.ikonli.materialdesign2.MaterialDesignM;
 
 import Acquisition.FolderInputSystem;
 import Acquisition.pamAudio.PamAudioFileFilter;
@@ -55,7 +54,7 @@ public class FileSelectionPanel {
 
 	private JTable itemTable;
 
-	private JButton addFiles, addFolders, removeButton, clearButton;
+	private JButton addFiles, addFolders, removeButton;
 
 	private String[] items = new String[0];
 
@@ -99,15 +98,27 @@ public class FileSelectionPanel {
 		scroll.setTransferHandler(drop);
 
 		int size = PamSettingsIconButton.SMALL_SIZE;
-		JPanel buttons = new JPanel(new GridLayout(4, 1, 0, 2));
+		JPanel buttons = new JPanel(new GridLayout(3, 1, 0, 2));
 		addFiles = makeButton(buttons, PamFontIcon.of(MaterialDesignF.FILE_PLUS, size), "Add sound files");
 		addFiles.addActionListener((e) -> addFiles());
 		addFolders = makeButton(buttons, PamFontIcon.of(MaterialDesignF.FOLDER_PLUS, size), "Add folders of sound files");
 		addFolders.addActionListener((e) -> addFolders());
-		removeButton = makeButton(buttons, PamFontIcon.of(MaterialDesignM.MINUS, size), "Remove the highlighted files and folders");
+		removeButton = new JButton(PamFontIcon.of(MaterialDesignD.DELETE_OUTLINE, size));
+		removeButton.setDisabledIcon(PamFontIcon.of(MaterialDesignD.DELETE_OUTLINE, size, PamFontIcon.IconColour.DISABLED));
+		removeButton.setToolTipText("<html>Remove the highlighted files and folders<br><i>Right click to clear the whole list</i></html>");
+		removeButton.setMargin(new java.awt.Insets(2, 2, 2, 2));
+		buttons.add(removeButton);
 		removeButton.addActionListener((e) -> removeItems());
-		clearButton = makeButton(buttons, PamFontIcon.of(MaterialDesignD.DELETE_OUTLINE, size), "Remove everything from the list");
-		clearButton.addActionListener((e) -> folderInputSystem.clearSelection());
+		// Delete / Backspace on the table removes the highlighted rows too.
+		itemTable.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_DELETE, 0), "removeItems");
+		itemTable.getInputMap(JComponent.WHEN_FOCUSED).put(javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_BACK_SPACE, 0), "removeItems");
+		itemTable.getActionMap().put("removeItems", new javax.swing.AbstractAction() {
+			private static final long serialVersionUID = 1L;
+			@Override
+			public void actionPerformed(java.awt.event.ActionEvent e) {
+				removeItems();
+			}
+		});
 		JPanel buttonHolder = new JPanel(new BorderLayout());
 		buttonHolder.add(buttons, BorderLayout.NORTH);
 		mainPanel.add(buttonHolder, BorderLayout.EAST);
@@ -132,7 +143,7 @@ public class FileSelectionPanel {
 				}
 			}
 		};
-		for (JComponent c : new JComponent[] {itemTable, scroll, scroll.getViewport(), addFiles, addFolders, removeButton, clearButton}) {
+		for (JComponent c : new JComponent[] {itemTable, scroll, scroll.getViewport(), addFiles, addFolders, removeButton}) {
 			c.addMouseListener(popup);
 		}
 		enableControls();
@@ -164,6 +175,20 @@ public class FileSelectionPanel {
 		}
 		final String showItem = item;
 		JPopupMenu menu = new JPopupMenu();
+		boolean onTable = e.getComponent() != addFiles && e.getComponent() != addFolders && e.getComponent() != removeButton;
+		if (onTable && itemTable.getSelectedRowCount() > 0) {
+			JMenuItem rem = new JMenuItem("Remove highlighted");
+			rem.addActionListener((a) -> removeItems());
+			menu.add(rem);
+		}
+		if (onTable || e.getComponent() == removeButton) {
+			JMenuItem clear = new JMenuItem("Clear all");
+			clear.setToolTipText("Remove every file and folder from the list");
+			clear.setEnabled(items.length > 0);
+			clear.addActionListener((a) -> folderInputSystem.clearSelection());
+			menu.add(clear);
+			menu.addSeparator();
+		}
 		JMenuItem mi = new JMenuItem(showItem == null || !new File(showItem).isDirectory() ?
 				"Advanced file selection..." : "Show and select files in this folder...");
 		mi.setToolTipText("Open the Sound Files and Folders dialog to see the files in each folder, with their "
@@ -242,8 +267,8 @@ public class FileSelectionPanel {
 	}
 
 	private void enableControls() {
+		// only enabled with something highlighted, which shows what the button acts on.
 		removeButton.setEnabled(itemTable.getSelectedRowCount() > 0);
-		clearButton.setEnabled(items.length > 0);
 	}
 
 	private File lastFolder() {

@@ -79,7 +79,7 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	/**
 	 * Add folders button. 
 	 */
-	private PamButton addFolderButton, removeButton, clearButton;
+	private PamButton addFolderButton, removeButton;
 
 	/**
 	 * Table of the selected files and folders.
@@ -469,30 +469,71 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		addFilesButton.setOnAction((a) -> selectFolder(false));
 		addFolderButton = makeIconButton("mdi2f-folder-plus", "Add a folder of sound files");
 		addFolderButton.setOnAction((a) -> selectFolder(true));
-		removeButton = makeIconButton("mdi2m-minus", "Remove the highlighted files and folders");
-		removeButton.setOnAction((a) -> {
-			syncExcluded();
-			folderInputSystem.removeFromSelection(new ArrayList<>(selectionTable.getSelectionModel().getSelectedItems()));
+		removeButton = new PamButton();
+		removeButton.setGraphic(PamGlyphDude.createPamIcon("mdi2d-delete-outline", PamGuiManagerFX.iconSize));
+		removeButton.getStyleClass().add("icon-button");
+		removeButton.setTooltip(new Tooltip("Remove the highlighted files and folders\nRight click to clear the whole list"));
+		removeButton.setMinWidth(30);
+		removeButton.setOnAction((a) -> removeHighlighted());
+		selectionTable.setOnKeyPressed((e) -> {
+			if (e.getCode() == javafx.scene.input.KeyCode.DELETE || e.getCode() == javafx.scene.input.KeyCode.BACK_SPACE) {
+				removeHighlighted();
+			}
 		});
-		clearButton = makeIconButton("mdi2d-delete-outline", "Remove everything from the list");
-		clearButton.setOnAction((a) -> folderInputSystem.clearSelection());
 
-		// right click on the table or any button for the advanced dialog
-		for (javafx.scene.control.Control c : new javafx.scene.control.Control[] {selectionTable, addFilesButton,
-				addFolderButton, removeButton, clearButton}) {
+		// right click on the add buttons for the advanced dialog
+		for (javafx.scene.control.Control c : new javafx.scene.control.Control[] {addFilesButton, addFolderButton}) {
 			MenuItem advanced = new MenuItem("Advanced file selection...");
-			advanced.setOnAction((a) -> showFileSelectionDialog(
-					c == selectionTable ? selectionTable.getSelectionModel().getSelectedItem() : null));
+			advanced.setOnAction((a) -> showFileSelectionDialog(null));
 			c.setContextMenu(new ContextMenu(advanced));
 		}
+		// right click on the table: remove, clear all and advanced
+		MenuItem tableRemove = new MenuItem("Remove highlighted");
+		tableRemove.setOnAction((a) -> removeHighlighted());
+		MenuItem tableClear = new MenuItem("Clear all");
+		tableClear.setOnAction((a) -> folderInputSystem.clearSelection());
+		MenuItem tableAdvanced = new MenuItem("Advanced file selection...");
+		tableAdvanced.setOnAction((a) -> showFileSelectionDialog(selectionTable.getSelectionModel().getSelectedItem()));
+		ContextMenu tableMenu = new ContextMenu(tableRemove, tableClear, new javafx.scene.control.SeparatorMenuItem(), tableAdvanced);
+		tableMenu.setOnShowing((e) -> {
+			tableRemove.setDisable(selectionTable.getSelectionModel().getSelectedItems().isEmpty());
+			tableClear.setDisable(selectionTable.getItems().isEmpty());
+		});
+		selectionTable.setContextMenu(tableMenu);
+		/*
+		 * Right click on the delete button clears the whole list. A disabled button gets no
+		 * events of its own, so catch the right click on a holder around it.
+		 */
+		MenuItem clearAll = new MenuItem("Clear all");
+		clearAll.setOnAction((a) -> folderInputSystem.clearSelection());
+		MenuItem removeAdvanced = new MenuItem("Advanced file selection...");
+		removeAdvanced.setOnAction((a) -> showFileSelectionDialog(null));
+		ContextMenu removeMenu = new ContextMenu(clearAll, new javafx.scene.control.SeparatorMenuItem(), removeAdvanced);
+		javafx.scene.layout.StackPane removeHolder = new javafx.scene.layout.StackPane(removeButton);
+		// disabled buttons don't show their own tool tip, so put it on the holder as well.
+		Tooltip.install(removeHolder, new Tooltip("Remove the highlighted files and folders (highlight a row to enable)\nRight click to clear the whole list"));
+		removeHolder.addEventFilter(javafx.scene.input.ContextMenuEvent.CONTEXT_MENU_REQUESTED, (e) -> {
+			clearAll.setDisable(selectionTable.getItems().isEmpty());
+			removeMenu.show(removeButton, e.getScreenX(), e.getScreenY());
+			e.consume();
+		});
 
-		PamVBox buttons = new PamVBox(addFilesButton, addFolderButton, removeButton, clearButton);
+		PamVBox buttons = new PamVBox(addFilesButton, addFolderButton, removeHolder);
 		buttons.setSpacing(3);
 		PamHBox box = new PamHBox(selectionTable, buttons);
 		box.setSpacing(5);
 		HBox.setHgrow(selectionTable, Priority.ALWAYS);
 		enableSelectionControls();
 		return box;
+	}
+
+	private void removeHighlighted() {
+		List<String> sel = new ArrayList<>(selectionTable.getSelectionModel().getSelectedItems());
+		if (sel.isEmpty()) {
+			return;
+		}
+		syncExcluded();
+		folderInputSystem.removeFromSelection(sel);
 	}
 
 	private PamButton makeIconButton(String icon, String tip) {
@@ -505,8 +546,8 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	}
 
 	private void enableSelectionControls() {
+		// only enabled with something highlighted, which shows what the button acts on.
 		removeButton.setDisable(selectionTable.getSelectionModel().getSelectedItems().isEmpty());
-		clearButton.setDisable(selectionTable.getItems().isEmpty());
 	}
 
 	/**

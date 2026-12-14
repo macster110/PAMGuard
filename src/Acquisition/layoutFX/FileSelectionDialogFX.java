@@ -214,6 +214,8 @@ public class FileSelectionDialogFX extends PamDialogFX<FileSelection> {
 		selectAll.setOnAction((a) -> setAllShown(true));
 		selectNone = new PamButton("Select none");
 		selectNone.setOnAction((a) -> setAllShown(false));
+		selectAll.setTooltip(new Tooltip("Use every file in this list"));
+		selectNone.setTooltip(new Tooltip("Use none of the files in this list"));
 		PamHBox fileButtons = new PamHBox(selectAll, selectNone, fileTableLabel = new Label());
 		fileButtons.setSpacing(5);
 		fileButtons.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
