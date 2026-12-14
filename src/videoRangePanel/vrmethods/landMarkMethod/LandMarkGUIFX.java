@@ -237,7 +237,6 @@ public class LandMarkGUIFX extends AbstractVRGUIFX {
 		settingsButton.getStyleClass().add("icon-button");
 //		settingsButton.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.SETTINGS, PamGuiManagerFX.iconSize));
 		settingsButton.setGraphic(PamGlyphDude.createPamIcon("mdi2c-cog", PamGuiManagerFX.iconSize));
-		settingsButton.setStyle("-fx-border-color: -fx_border_col;"); 
 		settingsButton.setOnAction((action)->{
 			//vrControl.settingsButtonAWT(null,VRParametersDialog.LAND_MARK);
 			vrControl.settingsButtonFX(VRSettingsPane.LANDMARKTAB);
@@ -253,7 +252,6 @@ public class LandMarkGUIFX extends AbstractVRGUIFX {
 		pamButton.setOnAction((action)->{
 			clearOverlay(); 
 		});
-		pamButton.setStyle("-fx-border-color: -fx_border_col;"); 
 		pamButton.prefWidthProperty().bind(landMarkHolder.widthProperty());
 //		pamButton.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.CLEAR, PamGuiManagerFX.iconSize));
 		pamButton.setGraphic(PamGlyphDude.createPamIcon("mdi2w-window-close", PamGuiManagerFX.iconSize));
