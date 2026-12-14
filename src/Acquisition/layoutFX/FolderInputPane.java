@@ -2,7 +2,7 @@ package Acquisition.layoutFX;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.List;
 
 import javax.sound.sampled.AudioFormat;
@@ -12,7 +12,7 @@ import org.controlsfx.control.ToggleSwitch;
 import Acquisition.FileInputParameters;
 import Acquisition.FolderInputParameters;
 import Acquisition.FolderInputSystem;
-import Acquisition.MultiFolderDialog.MultiFolderResult;
+import Acquisition.fileselect.FileSelection;
 import Acquisition.pamAudio.PamAudioFileFilter;
 import Acquisition.pamAudio.PamAudioFileLoader;
 import Acquisition.pamAudio.PamAudioFileManager;
@@ -30,9 +30,7 @@ import javafx.collections.ObservableList;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.CheckBox;
-import javafx.scene.control.ContextMenu;
 import javafx.scene.control.Label;
-import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.ToggleButton;
@@ -76,6 +74,11 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	 * Browse for a folder button. 
 	 */
 	private PamButton browseFolderButton;
+
+	/**
+	 * Opens the dialog for selecting a combination of files and folders.
+	 */
+	private PamButton filesAndFoldersButton;
 
 	/**
 	 * Dialog for choosing folders. 
@@ -196,7 +199,7 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		//file combo box. 
 		PamHBox fileSelectBox=new PamHBox();
 		fileSelectBox.setSpacing(5);
-		fileSelectBox.getChildren().addAll(fileNames = new PamComboBox<String>(), browseFileButton=new PamButton(), browseFolderButton=new PamButton() );
+		fileSelectBox.getChildren().addAll(fileNames = new PamComboBox<String>(), browseFileButton=new PamButton(), browseFolderButton=new PamButton(), filesAndFoldersButton=new PamButton() );
 		browseFileButton.getStyleClass().add("icon-button");
 		browseFolderButton.getStyleClass().add("icon-button");
 
@@ -222,13 +225,15 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		browseFolderButton.setOnAction( (action) ->{	                
 			selectFolder(true);
 		});		
-		browseFolderButton.setTooltip(new Tooltip("Select a folder of files. Right click to select multiple folders"));
-		// right click menu offering the multiple folder dialog.
-		MenuItem singleFolder = new MenuItem("Select folder...");
-		singleFolder.setOnAction((action)->selectFolder(true));
-		MenuItem multiFolder = new MenuItem("Select multiple folders...");
-		multiFolder.setOnAction((action)->selectMultipleFolders());
-		browseFolderButton.setContextMenu(new ContextMenu(singleFolder, multiFolder));
+		browseFolderButton.setTooltip(new Tooltip("Select a folder of files"));
+
+		filesAndFoldersButton.setGraphic(PamGlyphDude.createPamIcon("mdi2f-folder-multiple", PamGuiManagerFX.iconSize));
+		filesAndFoldersButton.getStyleClass().add("icon-button");
+		filesAndFoldersButton.prefHeightProperty().bind(fileSelectBox.heightProperty());
+		filesAndFoldersButton.setMinWidth(40);
+		filesAndFoldersButton.setOnAction((action)->showFileSelectionDialog());
+		filesAndFoldersButton.setTooltip(new Tooltip("Select any combination of sound files and folders, "
+				+ "and see or deselect the sound files in each folder"));
 
 
 		fileNames.prefHeightProperty().bind(browseFolderButton.heightProperty());
@@ -431,55 +436,52 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		}
 
 
-		File[] filesArr = new File[files.size()];
-		for (int i=0; i<filesArr.length; i++) {
-			filesArr[i] = files.get(i); 
+		String[] paths = new String[files.size()];
+		for (int i=0; i<paths.length; i++) {
+			paths[i] = files.get(i).getAbsolutePath(); 
 		}
 
-		folderInputSystem.getFolderInputParameters().setSelectedFiles(filesArr);
-		folderInputSystem.makeSelFileList();
+		// a new pick means all the files in it, so nothing is deselected.
+		folderInputSystem.setFileSelection(new FileSelection(paths, subFolders.isSelected(), null));
 		//		folderInputSystem.makeSelFileList(folderInputSystem.getFolderInputParameters().getSelectedFiles());
 
 	}
 
 
 	/**
-	 * Open the multiple folder dialog and use whatever folders are selected in it.
+	 * Open the sound files and folders dialog and use whatever is selected in it.
 	 */
-	protected void selectMultipleFolders() {
-		FolderInputParameters params = folderInputSystem.getFolderInputParameters();
-		/*
-		 * The selection held by the JavaFX pane is a list of files, so offer the folders
-		 * those files are in, unless the selection is already a list of folders.
-		 */
-		LinkedHashSet<String> current = new LinkedHashSet<>();
-		String[] sel = params.getSelectedFiles();
-		if (sel != null) {
-			for (String name : sel) {
-				if (name == null) continue;
-				File f = new File(name);
-				if (f.isDirectory()) {
-					current.add(f.getAbsolutePath());
-				}
-				else if (f.getParentFile() != null) {
-					current.add(f.getParentFile().getAbsolutePath());
-				}
-			}
-		}
-		if (multiFolderDialog == null) {
-			multiFolderDialog = new MultiFolderDialogFX(PamController.getMainStage());
-		}
-		MultiFolderResult res = multiFolderDialog.showDialog(
-				new MultiFolderResult(current.toArray(new String[0]), subFolders.isSelected()), null);
-		if (res == null || res.folders == null || res.folders.length == 0) {
+	protected void showFileSelectionDialog() {
+		// pick up any files deselected in this pane's table first.
+		folderInputSystem.getFolderInputParameters().setExcludedFiles(getExcludedFromTable());
+		FileSelection current = folderInputSystem.getFileSelection();
+		current = new FileSelection(current.items, subFolders.isSelected(), current.excluded);
+		FileSelectionDialogFX dialog = new FileSelectionDialogFX(PamController.getMainStage(),
+				(f)->folderInputSystem.getFileStartTime(f));
+		FileSelection res = dialog.showDialog(current, null);
+		if (res == null || res.items == null || res.items.length == 0) {
 			return;
 		}
 		subFolders.setSelected(res.subFolders);
-		setNewFile(res.folders[0], params);
-		folderInputSystem.setMultipleFolders(res.folders, res.subFolders);
+		setNewFile(res.items[0], folderInputSystem.getFolderInputParameters());
+		folderInputSystem.setFileSelection(res);
 	}
 
-	private MultiFolderDialogFX multiFolderDialog;
+	/**
+	 * @return paths of the files unticked in the table, or null if none.
+	 */
+	private String[] getExcludedFromTable() {
+		HashSet<String> excl = folderInputSystem.getFolderInputParameters().getExcludedFileSet();
+		for (WavFileType wavType: table.getItems()) {
+			if (wavType.useWavFile()) {
+				excl.remove(wavType.getAbsolutePath());
+			}
+			else {
+				excl.add(wavType.getAbsolutePath());
+			}
+		}
+		return excl.isEmpty() ? null : excl.toArray(new String[0]);
+	}
 
 	/**
 	 * Set params for the file chooser.
@@ -550,16 +552,17 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 			}
 		}
 
-		//now need to have the final list of wav files. Some of these may have been deslected in the table. 
-		ArrayList<String> selectedFiles = new ArrayList<String>();
-
-		for (WavFileType wavTypes: table.getItems()) {
-			if (wavTypes.useWavFile()) {
-				selectedFiles.add(wavTypes.getPath()); 
-			}
+		/*
+		 * Keep the selected files and folders as they are, and store any files unticked in
+		 * the table as deselected, so files later added to the folders are still found.
+		 */
+		String[] oldExcluded = folderInputParameters.getExcludedFiles();
+		String[] newExcluded = getExcludedFromTable();
+		folderInputParameters.setExcludedFiles(newExcluded);
+		if (!java.util.Arrays.equals(sorted(oldExcluded), sorted(newExcluded))) {
+			// remake the list of files to process.
+			folderInputSystem.makeSelFileList();
 		}
-
-		folderInputParameters.setSelectedFiles(selectedFiles.toArray(new String[0]));
 		//		if (skipSecondsField!=null) {
 		//			try {
 		//				Double skipSeconds = Double.valueOf(skipSecondsField.getText())*1000.; // saved in millis. 
@@ -575,6 +578,13 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		folderInputParameters.subFolders = this.subFolders.isSelected(); 
 
 		return folderInputParameters; 
+	}
+
+	private static String[] sorted(String[] a) {
+		if (a == null) return new String[0];
+		String[] b = a.clone();
+		java.util.Arrays.sort(b);
+		return b;
 	}
 
 	@Override
@@ -656,13 +666,17 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	public void newFileList(FileListData<WavFileType> fileListData) {
 		System.out.println("FolderInputPane: New file list: " + fileListData.getFileCount()); 
 		ObservableList<WavFileType> fileList = FXCollections.observableArrayList(fileListData.getListCopy());
+		HashSet<String> excl = folderInputSystem.getFolderInputParameters().getExcludedFileSet();
+		for (WavFileType f : fileList) {
+			f.useWavFileProperty().set(!excl.contains(f.getAbsolutePath()));
+		}
 		this.table.getItems().clear();
 		this.table.getItems().addAll(fileList);
 
 		fileDateStrip.setFileList(fileList); 
 
 		//show the number of files, with the number of folders in the tool tip.
-		int nFiles = fileList.size();
+		int nFiles = folderInputSystem.getTotalFiles();
 		fileDateText.setText(nFiles == 0 ? "No files found" : String.format("%d file%s", nFiles, nFiles == 1 ? "" : "s"));
 		fileDateText.setTooltip(new Tooltip(folderInputSystem.getFileCountSummary("\n", "    ")));
 
