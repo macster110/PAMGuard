@@ -4,6 +4,12 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import javafx.scene.control.SelectionMode;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.MenuItem;
+import javafx.scene.control.ContextMenu;
+import Acquisition.fileselect.SoundFileLister;
+import java.util.HashMap;
 
 import javax.sound.sampled.AudioFormat;
 
@@ -68,17 +74,26 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	/**
 	 * Browse file button
 	 */
-	private PamButton browseFileButton;
+	private PamButton addFilesButton;
 
 	/**
-	 * Browse for a folder button. 
+	 * Add folders button. 
 	 */
-	private PamButton browseFolderButton;
+	private PamButton addFolderButton, removeButton, clearButton;
 
 	/**
-	 * Opens the dialog for selecting a combination of files and folders.
+	 * Table of the selected files and folders.
 	 */
-	private PamButton filesAndFoldersButton;
+	private TableView<String> selectionTable = new TableView<>();
+
+	/**
+	 * Number of files used and found for each selected item, and whether a search is running.
+	 */
+	private HashMap<String, int[]> itemCounts = new HashMap<>();
+
+	private boolean searching;
+
+	private static final String ADVANCED_TIP = "Right click for advanced options, including seeing and deselecting individual files";
 
 	/**
 	 * Dialog for choosing folders. 
@@ -196,47 +211,11 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 		pamVBox.getChildren().add(titleLabel=new Label("Select Audio File"));
 		PamGuiManagerFX.titleFont2style(titleLabel);
 
-		//file combo box. 
-		PamHBox fileSelectBox=new PamHBox();
-		fileSelectBox.setSpacing(5);
-		fileSelectBox.getChildren().addAll(fileNames = new PamComboBox<String>(), browseFileButton=new PamButton(), browseFolderButton=new PamButton(), filesAndFoldersButton=new PamButton() );
-		browseFileButton.getStyleClass().add("icon-button");
-		browseFolderButton.getStyleClass().add("icon-button");
+		//list of recent selections - kept for the settings but not shown, since the table below shows the selection.
+		fileNames = new PamComboBox<String>();
 
-		fileNames.setMaxWidth(Double.MAX_VALUE);
-		HBox.setHgrow(fileNames, Priority.ALWAYS);	
-		fileNames.setOnAction((action)->{
-			//check if a file or a folder and select a folder. 
-			//TODO
-		});
-
-		browseFileButton.setGraphic(PamGlyphDude.createPamIcon("mdi2f-file-multiple", PamGuiManagerFX.iconSize));
-		browseFileButton.prefHeightProperty().bind(fileSelectBox.heightProperty()); //make browse button same height as combo box. 
-		browseFileButton.setMinWidth(40);
-		browseFileButton.setOnAction( (action) ->{	                
-			selectFolder(false); 
-		});
-		browseFileButton.setTooltip(new Tooltip("Select a single or multiple files"));
-
-
-		browseFolderButton.setGraphic(PamGlyphDude.createPamIcon("mdi2f-folder", PamGuiManagerFX.iconSize));
-		browseFolderButton.prefHeightProperty().bind(fileSelectBox.heightProperty()); //make browse button same height as combo box. 
-		browseFolderButton.setMinWidth(40);
-		browseFolderButton.setOnAction( (action) ->{	                
-			selectFolder(true);
-		});		
-		browseFolderButton.setTooltip(new Tooltip("Select a folder of files"));
-
-		filesAndFoldersButton.setGraphic(PamGlyphDude.createPamIcon("mdi2f-folder-multiple", PamGuiManagerFX.iconSize));
-		filesAndFoldersButton.getStyleClass().add("icon-button");
-		filesAndFoldersButton.prefHeightProperty().bind(fileSelectBox.heightProperty());
-		filesAndFoldersButton.setMinWidth(40);
-		filesAndFoldersButton.setOnAction((action)->showFileSelectionDialog());
-		filesAndFoldersButton.setTooltip(new Tooltip("Select any combination of sound files and folders, "
-				+ "and see or deselect the sound files in each folder"));
-
-
-		fileNames.prefHeightProperty().bind(browseFolderButton.heightProperty());
+		//table of selected files and folders with small icon buttons on the right.
+		Node fileSelectBox = createSelectionPane();
 
 		//progress bar for loading in large numbers of wav files
 		progressBar = new PamProgressBar(); 
@@ -418,46 +397,187 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 				return; 
 			}
 		}
-		//now have a list of files or a list with one folder. 
-
-		/*
-		 * if it's a single directory that's been selected, then 
-		 * set that with setNewFile. If multiple files and directories
-		 * are accepted, select the parent directory of all of them. 
-		 */
-		if (files.size() <= 0) return;
-		else if (files.size() == 1) {
-			setNewFile(files.get(0).toString(), folderInputSystem.getFolderInputParameters());
-		}
-		else {
-			// take the folder name from the first file
-			File aFile = files.get(0);
-			setNewFile(aFile.getAbsolutePath(), folderInputSystem.getFolderInputParameters());
-		}
-
-
-		String[] paths = new String[files.size()];
-		for (int i=0; i<paths.length; i++) {
-			paths[i] = files.get(i).getAbsolutePath(); 
-		}
-
-		// a new pick means all the files in it, so nothing is deselected.
-		folderInputSystem.setFileSelection(new FileSelection(paths, subFolders.isSelected(), null));
+		// add to the current selection, keeping anything deselected in the file table.
+		syncExcluded();
+		folderInputSystem.getFolderInputParameters().subFolders = subFolders.isSelected();
+		folderInputSystem.addToSelection(files);
 		//		folderInputSystem.makeSelFileList(folderInputSystem.getFolderInputParameters().getSelectedFiles());
 
 	}
 
 
 	/**
-	 * Open the sound files and folders dialog and use whatever is selected in it.
+	 * Create the table of selected files and folders with icon buttons to add files,
+	 * add folders, remove and clear. Right click opens the advanced dialog.
+	 * @return the selection pane
 	 */
-	protected void showFileSelectionDialog() {
+	private Node createSelectionPane() {
+		TableColumn<String, String> pathCol = new TableColumn<>("File or folder");
+		pathCol.setCellValueFactory((c) -> new SimpleStringProperty(c.getValue()));
+		pathCol.setCellFactory((c) -> new TableCell<String, String>() {
+			@Override
+			protected void updateItem(String item, boolean empty) {
+				super.updateItem(item, empty);
+				if (empty || item == null) {
+					setText(null);
+					setGraphic(null);
+					setTooltip(null);
+					return;
+				}
+				setText(item);
+				File f = new File(item);
+				setGraphic(PamGlyphDude.createPamIcon(f.isDirectory() ? "mdi2f-folder" : "mdi2f-file-music", PamGuiManagerFX.iconSize));
+				setTooltip(new Tooltip(item + (f.exists() ? "" : " (not found)") + "\n" + ADVANCED_TIP));
+			}
+		});
+		TableColumn<String, String> countCol = new TableColumn<>("Files");
+		countCol.setCellValueFactory((c) -> new SimpleStringProperty(describeCount(c.getValue())));
+		countCol.setStyle("-fx-alignment: CENTER-RIGHT;");
+		countCol.setPrefWidth(70);
+		countCol.setMaxWidth(100);
+		selectionTable.getColumns().add(pathCol);
+		selectionTable.getColumns().add(countCol);
+		selectionTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+		selectionTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+		selectionTable.setPrefHeight(120);
+		selectionTable.setMinHeight(80);
+		selectionTable.setPlaceholder(new Label("Add sound files or folders, or drag them here"));
+		selectionTable.getSelectionModel().getSelectedItems().addListener(
+				(javafx.collections.ListChangeListener<String>) c -> enableSelectionControls());
+		selectionTable.setOnMouseClicked((e) -> {
+			if (e.getClickCount() == 2 && e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+				showFileSelectionDialog(selectionTable.getSelectionModel().getSelectedItem());
+			}
+		});
+		selectionTable.setOnDragOver((e) -> {
+			if (e.getDragboard().hasFiles()) {
+				e.acceptTransferModes(javafx.scene.input.TransferMode.COPY_OR_MOVE);
+			}
+			e.consume();
+		});
+		selectionTable.setOnDragDropped((e) -> {
+			boolean ok = e.getDragboard().hasFiles();
+			if (ok) {
+				syncExcluded();
+				folderInputSystem.addToSelection(e.getDragboard().getFiles());
+			}
+			e.setDropCompleted(ok);
+			e.consume();
+		});
+
+		addFilesButton = makeIconButton("mdi2f-file-plus", "Add sound files");
+		addFilesButton.setOnAction((a) -> selectFolder(false));
+		addFolderButton = makeIconButton("mdi2f-folder-plus", "Add a folder of sound files");
+		addFolderButton.setOnAction((a) -> selectFolder(true));
+		removeButton = makeIconButton("mdi2m-minus", "Remove the highlighted files and folders");
+		removeButton.setOnAction((a) -> {
+			syncExcluded();
+			folderInputSystem.removeFromSelection(new ArrayList<>(selectionTable.getSelectionModel().getSelectedItems()));
+		});
+		clearButton = makeIconButton("mdi2d-delete-outline", "Remove everything from the list");
+		clearButton.setOnAction((a) -> folderInputSystem.clearSelection());
+
+		// right click on the table or any button for the advanced dialog
+		for (javafx.scene.control.Control c : new javafx.scene.control.Control[] {selectionTable, addFilesButton,
+				addFolderButton, removeButton, clearButton}) {
+			MenuItem advanced = new MenuItem("Advanced file selection...");
+			advanced.setOnAction((a) -> showFileSelectionDialog(
+					c == selectionTable ? selectionTable.getSelectionModel().getSelectedItem() : null));
+			c.setContextMenu(new ContextMenu(advanced));
+		}
+
+		PamVBox buttons = new PamVBox(addFilesButton, addFolderButton, removeButton, clearButton);
+		buttons.setSpacing(3);
+		PamHBox box = new PamHBox(selectionTable, buttons);
+		box.setSpacing(5);
+		HBox.setHgrow(selectionTable, Priority.ALWAYS);
+		enableSelectionControls();
+		return box;
+	}
+
+	private PamButton makeIconButton(String icon, String tip) {
+		PamButton b = new PamButton();
+		b.setGraphic(PamGlyphDude.createPamIcon(icon, PamGuiManagerFX.iconSize));
+		b.getStyleClass().add("icon-button");
+		b.setTooltip(new Tooltip(tip + "\n" + ADVANCED_TIP));
+		b.setMinWidth(30);
+		return b;
+	}
+
+	private void enableSelectionControls() {
+		removeButton.setDisable(selectionTable.getSelectionModel().getSelectedItems().isEmpty());
+		clearButton.setDisable(selectionTable.getItems().isEmpty());
+	}
+
+	/**
+	 * Store files unticked in the file table as deselected before the selection changes.
+	 */
+	private void syncExcluded() {
+		folderInputSystem.getFolderInputParameters().setExcludedFiles(getExcludedFromTable());
+	}
+
+	/**
+	 * Update the selection table from the parameters and current file list.
+	 */
+	private void updateSelectionTable() {
+		FolderInputParameters params = folderInputSystem.getFolderInputParameters();
+		String[] sel = params.getSelectedFiles();
+		itemCounts.clear();
+		ArrayList<String> items = new ArrayList<>();
+		if (sel != null) {
+			for (String s : sel) {
+				if (s != null) {
+					items.add(s);
+					itemCounts.put(s, new int[2]);
+				}
+			}
+		}
+		List<WavFileType> files = folderInputSystem.getFileList();
+		if (files != null) {
+			for (WavFileType f : files) {
+				int[] c = countsFor(f.getAbsolutePath(), items);
+				if (c != null) { c[0]++; c[1]++; }
+			}
+		}
+		for (String e : params.getExcludedFileSet()) {
+			int[] c = countsFor(e, items);
+			if (c != null) c[1]++;
+		}
+		selectionTable.getItems().setAll(items);
+		selectionTable.refresh();
+		enableSelectionControls();
+	}
+
+	private int[] countsFor(String path, List<String> items) {
+		for (String item : items) {
+			if (SoundFileLister.isInSelection(path, List.of(item))) {
+				return itemCounts.get(item);
+			}
+		}
+		return null;
+	}
+
+	private String describeCount(String item) {
+		if (searching) return "...";
+		int[] c = itemCounts.get(item);
+		if (c == null) return "";
+		if (c[1] == 0) return "none";
+		if (c[0] == c[1]) return String.format("%,d", c[1]);
+		return String.format("%,d of %,d", c[0], c[1]);
+	}
+
+	/**
+	 * Open the sound files and folders dialog and use whatever is selected in it.
+	 * @param showItem file or folder whose files to show first, or null.
+	 */
+	protected void showFileSelectionDialog(String showItem) {
 		// pick up any files deselected in this pane's table first.
 		folderInputSystem.getFolderInputParameters().setExcludedFiles(getExcludedFromTable());
 		FileSelection current = folderInputSystem.getFileSelection();
 		current = new FileSelection(current.items, subFolders.isSelected(), current.excluded);
 		FileSelectionDialogFX dialog = new FileSelectionDialogFX(PamController.getMainStage(),
 				(f)->folderInputSystem.getFileStartTime(f));
+		dialog.setShowItem(showItem);
 		FileSelection res = dialog.showDialog(current, null);
 		if (res == null || res.items == null || res.items.length == 0) {
 			return;
@@ -595,6 +715,7 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 
 		//fill the file list. 
 		fillFileList(currParams); 
+		updateSelectionTable();
 
 		if (table.getItems()==null || table.getItems().size()==0) {
 			folderInputSystem.makeSelFileList();
@@ -666,6 +787,8 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	public void newFileList(FileListData<WavFileType> fileListData) {
 		System.out.println("FolderInputPane: New file list: " + fileListData.getFileCount()); 
 		ObservableList<WavFileType> fileList = FXCollections.observableArrayList(fileListData.getListCopy());
+		searching = false;
+		updateSelectionTable();
 		HashSet<String> excl = folderInputSystem.getFolderInputParameters().getExcludedFileSet();
 		for (WavFileType f : fileList) {
 			f.useWavFileProperty().set(!excl.contains(f.getAbsolutePath()));
@@ -742,6 +865,8 @@ public class FolderInputPane extends DAQSettingsPane<FolderInputParameters>{
 	 */
 	public void setFileWorker(PamWorker<FileListData<WavFileType>> worker) {
 
+ 		searching = worker != null;
+		selectionTable.refresh();
 		if (worker==null) {
 			progressBar.progressProperty().unbind(); 
 			this.progressLabel.textProperty().unbind();

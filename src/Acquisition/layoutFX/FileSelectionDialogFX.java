@@ -277,6 +277,17 @@ public class FileSelectionDialogFX extends PamDialogFX<FileSelection> {
 		fileTable.getColumns().add(col);
 	}
 
+	/**
+	 * Set the file or folder whose sound files are shown when the dialog opens.
+	 * Call before showDialog.
+	 * @param showItem file or folder, or null for the first one.
+	 */
+	public void setShowItem(String showItem) {
+		this.showItem = showItem;
+	}
+
+	private String showItem;
+
 	@Override
 	public void setParams(FileSelection input) {
 		itemTable.getItems().clear();
@@ -297,7 +308,10 @@ public class FileSelectionDialogFX extends PamDialogFX<FileSelection> {
 			subFolders.setSelected(input.subFolders);
 		}
 		relistAll();
-		if (!itemTable.getItems().isEmpty()) {
+		if (showItem != null && itemTable.getItems().contains(showItem)) {
+			itemTable.getSelectionModel().select(showItem);
+		}
+		else if (!itemTable.getItems().isEmpty()) {
 			itemTable.getSelectionModel().select(0);
 		}
 		enableControls();

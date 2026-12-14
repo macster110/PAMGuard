@@ -237,8 +237,25 @@ public class FileSelectionDialog extends PamDialog {
 	 * @return new selection, or null if cancelled.
 	 */
 	public static FileSelection showDialog(Window parent, FileSelection current, ToLongFunction<File> startTimeFunction) {
+		return showDialog(parent, current, startTimeFunction, null);
+	}
+
+	/**
+	 * Show the dialog.
+	 * @param parent parent window
+	 * @param current current selection
+	 * @param startTimeFunction function getting a file's start time. May be null.
+	 * @param showItem file or folder whose sound files are shown first. May be null.
+	 * @return new selection, or null if cancelled.
+	 */
+	public static FileSelection showDialog(Window parent, FileSelection current, ToLongFunction<File> startTimeFunction,
+			String showItem) {
 		FileSelectionDialog dialog = new FileSelectionDialog(parent, startTimeFunction);
 		dialog.setParams(current);
+		if (showItem != null && dialog.items.contains(showItem)) {
+			int row = dialog.items.indexOf(showItem);
+			dialog.itemTable.setRowSelectionInterval(row, row);
+		}
 		dialog.setVisible(true);
 		dialog.shutdown();
 		return dialog.result;
