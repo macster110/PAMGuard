@@ -4,7 +4,7 @@
 	<modelVersion>4.0.0</modelVersion>
 	<groupId>org.pamguard</groupId>
 	<artifactId>Pamguard</artifactId>
-	<version>2.02.19af</version>
+	<version>2.02.19ba</version>
 	<name>Pamguard</name>
 	<description>Pamguard using Maven to control dependencies</description>
 	<url>www.pamguard.org</url>
@@ -16,10 +16,10 @@
 
 	<properties>
 		<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-		<javafx.version>25.0.5.1</javafx.version>
-		<maven.compiler.release>25</maven.compiler.release>
-		<maven.compiler.source>25</maven.compiler.source>
-		<maven.compiler.target>25</maven.compiler.target>
+		<javafx.version>25</javafx.version>
+		<maven.compiler.release>11</maven.compiler.release>
+		<maven.compiler.source>11</maven.compiler.source>
+		<maven.compiler.target>11</maven.compiler.target>
 		<maven.deploy.skip>true</maven.deploy.skip>
 		<!-- Tethys version control -->
 		<jaxb.runtime.version>2.4.0-b180830.0438</jaxb.runtime.version>
@@ -248,7 +248,7 @@
 								<!--There is an issue with signing that stops the right java .plist file-->
 								<include>true</include>
 								<location>
-									/Library/Java/JavaVirtualMachines/amazon-corretto-25.jdk</location>
+									/Library/Java/JavaVirtualMachines/amazon-corretto-21.jdk</location>
 							</jdk>
 							<codesign>
 								<enable>false</enable>
@@ -329,7 +329,7 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-compiler-plugin</artifactId>
-						<version>3.12.1</version>
+						<version>3.16.0</version>
 						<configuration>
 							<!--  set compiler to use Java version 11 API
 							https://docs.oracle.com/javase/9/tools/javac.htm#JSWOR627 -->
@@ -361,7 +361,7 @@
 					<plugin>
 						<groupId>org.apache.maven.plugins</groupId>
 						<artifactId>maven-shade-plugin</artifactId>
-						<version>3.6.0</version>
+						<version>3.6.2</version>
 						<configuration>
 							<transformers>
 								<transformer
@@ -567,7 +567,7 @@
 		            </dmg>
 		             <jdk>
 			            <include>false</include>
-			            <location>/Library/Java/JavaVirtualMachines/amazon-corretto-25.jdk</location>
+			            <location>/Library/Java/JavaVirtualMachines/amazon-corretto-21.jdk</location>
 			        </jdk>
 		        </configuration>
 		        <executions>

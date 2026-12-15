@@ -34,6 +34,10 @@ A generic model allows a user to load any model compatible with the [djl](https:
 
 PAMGuard zip models consist of a deep learning model (either a Tensorflow saved_model.pb or PyTorch **.py model) alongside a PAMGuard metdata file (*.pdtf*) within a zip archive. The metadata file contains all the information needed for PAMGaurd to set up the model. PAMGuard will import the zip file, decompress it and search for the relevent deep learning model and metadata file then set up all settings accordingly. This framework allows users to easily share pre-tested PAMGuard compatible models. 
 
+### Minimum PAMGuard version
+
+A model's JSON metadata can include an optional `"pamguard_version"` field (the misspelling `"pamgaurd_version"` is also accepted) giving the earliest version of PAMGuard the model works with, e.g. `"pamguard_version": "2.03.01"`. Write the version as a string. If the running PAMGuard is older than this, the module shows a warning that the model needs a newer version of PAMGuard and does not load the model. Models without the field load as before.
+
 ## Creating an instance of the module
 
 The module can be added from the _File>  Add modules > Classifier > Raw deep learning classifier_ menu or by right clicking in the data model. More than one instance of the module can be added if multiple deep learning models are required. 

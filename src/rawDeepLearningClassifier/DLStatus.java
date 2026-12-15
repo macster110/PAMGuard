@@ -47,7 +47,18 @@ public enum DLStatus {
 	MODEL_META_FAIL("Model metadata failure", "PAMGuard could not locate the metadata within the model. If this is a custom model ensure the associated .pgdf file is present and JSON valid", ErrorLevel.ERROR),
 
 	MODEL_FILE_EXISTS("The input file does not exist",
-			"The selected model file does not exist on your computer. This can happen if you use a configuration on a different computer or have moved the file", ErrorLevel.ERROR),; 
+			"The selected model file does not exist on your computer. This can happen if you use a configuration on a different computer or have moved the file", ErrorLevel.ERROR),
+
+	MODEL_NEEDS_NEWER_PAMGUARD("Model needs a newer PAMGuard",
+			"This model needs a newer version of PAMGuard and cannot be loaded. Download the latest version of PAMGuard from www.pamguard.org.", ErrorLevel.ERROR) {
+		@Override
+		public String getDescription() {
+			String required = DLModelVersionCheck.getLastRequiredVersion();
+			return "This model needs PAMGuard " + (required == null ? "a newer version" : required + " or later")
+					+ " but this is PAMGuard " + PamController.PamguardVersionInfo.version
+					+ ". The model has not been loaded. Download the latest version of PAMGuard from www.pamguard.org.";
+		}
+	},; 
 
 
 	/**

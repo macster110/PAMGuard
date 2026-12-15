@@ -15,6 +15,7 @@ import PamUtils.PamCalendar;
 import PamguardMVC.PamDataUnit;
 import javafx.stage.FileChooser.ExtensionFilter;
 import rawDeepLearningClassifier.DLControl;
+import rawDeepLearningClassifier.DLModelVersionCheck;
 import rawDeepLearningClassifier.DLStatus;
 import rawDeepLearningClassifier.dlClassification.animalSpot.StandardModelParams;
 import rawDeepLearningClassifier.dlClassification.contTransforms.ContTransformRunner;
@@ -66,11 +67,17 @@ public abstract class StandardClassifierModel implements DLClassiferModel, PamSe
 
 	private DLStatus status = DLStatus.NO_MODEL_LOADED;
 
+	/**
+	 * True if the selected model's metadata says it needs a newer version of PAMGuard. 
+	 * The model is then not loaded or run. 
+	 */
+	private boolean modelNeedsNewerPamguard = false;
+
 
 	@Override
 	@SuppressWarnings("rawtypes")
 	public ArrayList<ArrayList<? extends PredictionResult>> runModel( ArrayList<? extends PamDataUnit> groupedRawData) {
-		if (getDLWorker().isModelNull()) return null; 
+		if (modelNeedsNewerPamguard || getDLWorker().isModelNull()) return null; 
 
 		ContTransformRunner contRunner = getContRunner(groupedRawData);
 		if (contRunner!=null) {
@@ -278,6 +285,14 @@ public abstract class StandardClassifierModel implements DLClassiferModel, PamSe
 		getDLControl().setGroupDetections(false);
 
 		
+		//do not load a model which needs a newer version of PAMGuard. 
+		modelNeedsNewerPamguard = !isModelVersionOK(getDLParams().modelPath);
+		if (modelNeedsNewerPamguard) {
+			dlClassifierWarning.setWarningMessage(DLStatus.MODEL_NEEDS_NEWER_PAMGUARD.getDescription());
+			WarningSystem.getWarningSystem().addWarning(dlClassifierWarning);
+			return;
+		}
+
 		try {
 			getDLWorker().prepModel(getDLParams(), dlControl);
 		} catch (Exception e) {
@@ -345,6 +360,16 @@ public abstract class StandardClassifierModel implements DLClassiferModel, PamSe
 	public DLStatus setModel(URI uri) {
 		//will change the params if we do not clone. 
 		StandardModelParams.setModel(uri, this.getDLParams()); 
+
+		//check the model does not need a newer version of PAMGuard before trying to load it. 
+		modelNeedsNewerPamguard = !isModelVersionOK(getDLParams().modelPath);
+		if (modelNeedsNewerPamguard) {
+			status = DLStatus.MODEL_NEEDS_NEWER_PAMGUARD;
+			dlClassifierWarning.setWarningMessage(status.getDescription());
+			WarningSystem.getWarningSystem().addWarning(dlClassifierWarning);
+			return status; 
+		}
+
 		status = this.getDLWorker().prepModel(getDLParams(), dlControl);
 
 		//		System.out.println("----MODEL STATUS: " + status); 
@@ -357,6 +382,16 @@ public abstract class StandardClassifierModel implements DLClassiferModel, PamSe
 		}
 
 		return status; 
+	}
+
+	/**
+	 * Check whether the model metadata says the model needs a newer version of PAMGuard. 
+	 * @param modelPath - path to the model file. 
+	 * @return true if the model can be loaded by this version of PAMGuard (or has no version information). 
+	 */
+	private boolean isModelVersionOK(String modelPath) {
+		if (modelPath == null) return true; 
+		return DLModelVersionCheck.isModelCompatible(new File(modelPath)); 
 	}
 
 	/**

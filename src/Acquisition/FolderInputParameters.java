@@ -28,6 +28,12 @@ public class FolderInputParameters extends FileInputParameters implements Serial
 	private String[] selectedFileNames;
 
 	/**
+	 * Sound files inside the selected folders which the user has deselected,
+	 * so they are not processed. Absolute paths. Null if none.
+	 */
+	private String[] excludedFileNames;
+
+	/**
 	 * @param systemType
 	 */
 	public FolderInputParameters(String systemType) {
@@ -73,6 +79,42 @@ public class FolderInputParameters extends FileInputParameters implements Serial
 	}
 
 	/**
+	 * Get the sound files inside the selected folders which the user has deselected
+	 * and which should not be processed.
+	 * @return absolute paths of excluded files, or null if there are none.
+	 */
+	public String[] getExcludedFiles() {
+		return excludedFileNames;
+	}
+
+	/**
+	 * Set the sound files inside the selected folders which should not be processed.
+	 * @param excludedFiles absolute paths of excluded files, or null for none.
+	 */
+	public void setExcludedFiles(String[] excludedFiles) {
+		if (excludedFiles != null && excludedFiles.length == 0) {
+			excludedFiles = null;
+		}
+		this.excludedFileNames = excludedFiles;
+	}
+
+	/**
+	 * Get the excluded files as a set, for fast look up.
+	 * @return set of absolute paths of excluded files. Never null.
+	 */
+	public java.util.HashSet<String> getExcludedFileSet() {
+		java.util.HashSet<String> set = new java.util.HashSet<>();
+		if (excludedFileNames != null) {
+			for (String name : excludedFileNames) {
+				if (name != null) {
+					set.add(name);
+				}
+			}
+		}
+		return set;
+	}
+
+	/**
 	 * Get the list of selected Files, converted back to File objects
 	 * from strings
 	 * @return list of selected files.
@@ -102,6 +144,17 @@ public class FolderInputParameters extends FileInputParameters implements Serial
 				@Override
 				public Object getData() throws IllegalArgumentException, IllegalAccessException {
 					return selectedFileNames;
+				}
+			});
+		} catch (NoSuchFieldException | SecurityException e) {
+			e.printStackTrace();
+		}
+		try {
+			Field field = this.getClass().getDeclaredField("excludedFileNames");
+			ps.put(new PrivatePamParameterData(this, field) {
+				@Override
+				public Object getData() throws IllegalArgumentException, IllegalAccessException {
+					return excludedFileNames;
 				}
 			});
 		} catch (NoSuchFieldException | SecurityException e) {
