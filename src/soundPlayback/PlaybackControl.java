@@ -325,7 +325,22 @@ public class PlaybackControl extends PamControlledUnit implements PamSettings {
 	 * Enable any controls associated with playback
 	 * @param playing true if playback active
 	 */
+	/**
+	 * True while viewer playback is running. 
+	 */
+	private static volatile boolean viewerPlaying = false;
+
+	/**
+	 * Check whether viewer playback is currently running, so that displays can e.g.
+	 * disable stop / pause options when nothing is playing. 
+	 * @return true if viewer playback has started and not yet ended. 
+	 */
+	public static boolean isViewerPlaying() {
+		return viewerPlaying;
+	}
+
 	private static void enablePlayControls(boolean playing) {
+		viewerPlaying = playing;
 		playButtonEnabler.enableItems(!playing);
 		stopButtonEnabler.enableItems(playing);
 		TopToolBar.enableStopButton(playing);

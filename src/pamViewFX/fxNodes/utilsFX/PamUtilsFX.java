@@ -419,6 +419,7 @@ public class PamUtilsFX {
 		if (jItem == null) {
 			return null;
 		}
+		jItem.setEnabled(!fxItem.isDisable());
 		Object userData = fxItem.getUserData();
 		if (userData instanceof String) {
 			String tip = (String) userData;

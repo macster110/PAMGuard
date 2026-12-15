@@ -61,6 +61,11 @@ public class StandardOverlayMenuItem implements OverlayMenuItem  {
 			menuNode=pamButton; 
 		}
 		
+		//keep the enabled state of the menu item e.g. a stop playback item when nothing is playing.
+		if (menuNode != null) {
+			menuNode.setDisable(menuItem.isDisable());
+		}
+		
 		return menuNode; 
 	}
 

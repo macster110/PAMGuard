@@ -17,6 +17,7 @@ import dataPlotsFX.layout.TDGraphFX;
 import dataPlotsFX.layout.TDGraphFX.TDPlotPane;
 import dataPlotsFX.overlaymark.TDMarkerAdapter;
 import detectiongrouplocaliser.DetectionGroupSummary;
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.event.EventHandler;
 import javafx.scene.Node;
@@ -79,6 +80,8 @@ public class SoundOutputManager {
 				playPause();
 			}
 		});
+		//nothing is playing yet so there is nothing to pause. 
+		pause.setDisable(true);
 	}
 
 	public void playPause() {
@@ -189,6 +192,14 @@ public class SoundOutputManager {
 		else return false;
 	}
 
+
+	/**
+	 * Check whether the display is currently playing sound. 
+	 * @return true if playback has started and not yet ended. 
+	 */
+	public boolean isPlaying() {
+		return PlaybackControl.isViewerPlaying();
+	}
 
 	private ArrayList<PamDataUnit>  getRawDataUnits(List<PamDataUnit> dataUnits ) {
 		//extract only the raw data units. 
@@ -312,6 +323,15 @@ public class SoundOutputManager {
 		public void setStatus(int status) {
 			currentStatus = status;
 			updateDisplay();
+			//only allow pause whilst sound is playing. 
+			boolean playing = status == PlaybackProgressMonitor.PLAY_START;
+			Platform.runLater(()->{
+				pause.setDisable(!playing);
+				if (!playing) {
+					pause.setSelected(false);
+					play.setSelected(false);
+				}
+			});
 		}
 
 	}
@@ -394,14 +414,12 @@ public class SoundOutputManager {
 			});
 			items.add(menuItem);
 		}
-		else {
-			return items; 
-		}
+		//with no mark and nothing selected there is no mark specific option, but the user can
+		//still play sound from the start of the window or from the mouse position (below).
 
-		
 		//check if we can play the start to the end of the display. 
 		if (canPlayRawViewerSound()) {
-			menuItem = new MenuItem("Play from start");
+			menuItem = new MenuItem("Play from start of window");
 //			menuItem.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.PLAY_ARROW, Color.WHITE, PamGuiManagerFX.iconSize));
 			menuItem.setGraphic(PamGlyphDude.createPamIcon("mdi2p-play", Color.WHITE, PamGuiManagerFX.iconSize));
 			menuItem.setOnAction((action)->{
@@ -418,12 +436,19 @@ public class SoundOutputManager {
 			items.add(menuItem);
 		}
 
+		if (items.isEmpty()) {
+			//nothing can be played, so there is no point in a stop option either. 
+			return items; 
+		}
+
 		menuItem = new MenuItem("Stop playback");
 //		menuItem.setGraphic(PamGlyphDude.createPamGlyph(MaterialIcon.PAUSE, Color.WHITE, PamGuiManagerFX.iconSize));
 		menuItem.setGraphic(PamGlyphDude.createPamIcon("mdi2p-pause", Color.WHITE, PamGuiManagerFX.iconSize));
 		menuItem.setOnAction((action)->{
 			playPause();
 		});
+		//can only stop playback if something is playing. 
+		menuItem.setDisable(!isPlaying());
 		items.add(menuItem);
 		return items;
 	}
