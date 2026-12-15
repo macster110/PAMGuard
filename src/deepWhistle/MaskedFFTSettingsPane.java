@@ -40,6 +40,7 @@ import fftManager.FFTDataBlock;
 import fftManager.FFTDataUnit;
 import rawDeepLearningClassifier.DLDownloadManager;
 import rawDeepLearningClassifier.DLStatus;
+import rawDeepLearningClassifier.layoutFX.DLDeviceButton;
 
 /**
  * Simple JavaFX settings pane for DeepWhistleParameters.
@@ -92,6 +93,11 @@ public class MaskedFFTSettingsPane extends DynamicSettingsPane<MaskedFFTParamter
 	 * Button which shows a description of the selected model and a link to its paper.
 	 */
 	private PamButton infoButton;
+
+	/**
+	 * Shows the PyTorch, CUDA and GPU information in its tooltip.
+	 */
+	private DLDeviceButton gpuButton;
 
 	/**
 	 * Manages downloading (and unzipping) of models.
@@ -219,10 +225,18 @@ public class MaskedFFTSettingsPane extends DynamicSettingsPane<MaskedFFTParamter
     	statusBox.setAlignment(Pos.CENTER_LEFT);
     	statusBox.getChildren().addAll(modelLoadIndicator, modelPathLabel);
     	
+    	//GPU button - the tooltip shows the PyTorch and CUDA versions and the GPU found.
+    	gpuButton = new DLDeviceButton();
+
+    	PamHBox buttonBox = new PamHBox();
+    	buttonBox.setSpacing(2);
+    	buttonBox.setAlignment(Pos.CENTER_RIGHT);
+    	buttonBox.getChildren().addAll(gpuButton, infoButton);
+
     	PamBorderPane statusHolder = new PamBorderPane(); 
     	statusHolder.setLeft(statusBox);
-    	statusHolder.setRight(infoButton);
-    	BorderPane.setAlignment(infoButton, Pos.CENTER_RIGHT);
+    	statusHolder.setRight(buttonBox);
+    	BorderPane.setAlignment(buttonBox, Pos.CENTER_RIGHT);
     	
     	//holder for the mask specific settings pane
     	maskPaneHolder = new PamBorderPane();

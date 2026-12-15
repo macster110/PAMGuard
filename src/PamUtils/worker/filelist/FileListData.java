@@ -203,7 +203,13 @@ public class FileListData<T extends File> implements Cloneable {
                 continue; // Skip files with empty names
             }
 
-            String baseName = FilenameUtils.getBaseName(fileName);
+            /*
+             * Only treat files as duplicates if they are in the same folder. Files with
+             * the same name in different folders (e.g. several deployments or recorders
+             * selected together, or sub folders) are different recordings and must all
+             * be kept.
+             */
+            String baseName = file.getAbsoluteFile().getParent() + File.separator + FilenameUtils.getBaseName(fileName);
             filesByBaseName.computeIfAbsent(baseName, k -> new ArrayList<>()).add(file);
         }
 
