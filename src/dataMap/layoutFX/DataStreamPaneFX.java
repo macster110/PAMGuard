@@ -91,7 +91,7 @@ public class DataStreamPaneFX extends PamBorderPane {
 	/**
 	 * Opacity of the header grey drawn over the data density background.
 	 */
-	private static final double HEADER_OPACITY = 0.8;
+	private static final double HEADER_OPACITY = 0.9;
 
 	/**
 	 * Width in pixels of each time bin in the header data density background.

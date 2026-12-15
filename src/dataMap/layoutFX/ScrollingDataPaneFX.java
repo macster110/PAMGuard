@@ -83,6 +83,12 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 	private double screenSeconds;
 
 	/**
+	 * True once the visible amount has been set to show the whole data set. Until then
+	 * the visible amount is just a placeholder from the screen width.
+	 */
+	private boolean visibleSetForData = false;
+
+	/**
 	 * Scroll bar for time (horizontal)
 	 */
 	private DataMapScrollBar timeScrollBar;
@@ -429,6 +435,8 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 	 */
 	public void newDataSources() {
 		offlineDataStores = PamController.getInstance().findOfflineDataStores();
+		//new data, so show all of it again.
+		visibleSetForData = false;
 		createDataGraphs();
 		setupScrollBar();		
 	}
@@ -481,6 +489,18 @@ public class ScrollingDataPaneFX extends PamBorderPane {
 		//to figure out whether the visible amount has already been set. 
 		if (timeScrollBar.getVisibleAmount()==0) {
 			timeScrollBar.setVisibleAmount(screenSeconds*1000L);
+		}
+		/*
+		 * The first time there is data, show all of it. The visible amount used to be set
+		 * once, from the screen width at 600 pixels per hour, often before any data had
+		 * been mapped - a couple of hours, which for a data set of weeks or months left
+		 * the scroll rectangle at its minimum width.
+		 */
+		if (hasData && !visibleSetForData) {
+			timeScrollBar.setCurrentValue(0);
+			timeScrollBar.setVisibleAmount(maxSeconds*1000L);
+			currentPos = 0;
+			visibleSetForData = true;
 		}
 		timeScrollBar.setCurrentValue(currentPos);
 		constrainScrollValues();
