@@ -36,6 +36,12 @@ public class PamZipModelClassifier extends ArchiveModelClassifier {
 	public String getName() {
 		return MODEL_NAME;
 	}
+
+	@Override
+	public String getDisplayName() {
+		//MODEL_NAME identifies the model in saved settings so is left as it is.
+		return "PAMGuard Model";
+	}
 	
 	
 	@Override

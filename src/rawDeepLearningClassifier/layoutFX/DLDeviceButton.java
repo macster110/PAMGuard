@@ -30,13 +30,20 @@ public class DLDeviceButton extends PamButton {
 
 	private static final String TITLE = "Deep learning compute device";
 
-	private static final String CHECKING = "Checking PyTorch, CUDA and GPU...";
+	/**
+	 * True on a Mac, where NVIDIA GPUs and CUDA do not apply, so are not mentioned.
+	 */
+	private static final boolean MAC = System.getProperty("os.name", "").toLowerCase().contains("mac");
 
-	private static final String ADVICE = "Only NVIDIA GPUs are supported on Windows and Linux. To use one, "
+	private static final String CHECKING = MAC ? "Checking PyTorch and GPU..." : "Checking PyTorch, CUDA and GPU...";
+
+	private static final String ADVICE = MAC
+			? "On Apple Silicon Macs PyTorch models run on the Apple GPU (MPS), falling back to the CPU "
+			+ "if a model cannot run on the GPU. Intel Macs use the CPU."
+			: "Only NVIDIA GPUs are supported on Windows and Linux. To use one, "
 			+ "install a CUDA toolkit at least as new as the compatible CUDA version and make sure its bin "
 			+ "folder is on the PATH. Run nvidia-smi to see the newest CUDA version your driver supports. "
-			+ "Set the environment variable PYTORCH_FLAVOR=cpu to always use the CPU. "
-			+ "On Apple Silicon Macs PyTorch models run on the Apple GPU (MPS).";
+			+ "Set the environment variable PYTORCH_FLAVOR=cpu to always use the CPU.";
 
 	private final Tooltip tooltip;
 
@@ -55,6 +62,8 @@ public class DLDeviceButton extends PamButton {
 		super();
 		setGraphic(PamGlyphDude.createPamIcon("mdi2c-chip", PamGuiManagerFX.iconSize));
 		getStyleClass().add("icon-button"); //keeps the button small
+		//no border or background, so it reads as an information button rather than an action.
+		setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 2;");
 
 		//use the tooltip's own text so the theme's tooltip colours apply.
 		tooltip = new Tooltip(TITLE + "\n" + CHECKING);

@@ -1,5 +1,6 @@
 package rawDeepLearningClassifier.dlClassification.animalSpot;
 
+import rawDeepLearningClassifier.layoutFX.DLDeviceButton;
 import java.io.File;
 import org.controlsfx.control.CheckComboBox;
 import org.controlsfx.control.IndexedCheckModel;
@@ -44,6 +45,11 @@ import rawDeepLearningClassifier.dlClassification.StandardClassifierModel;
  *
  */
 public abstract class StandardModelPane extends SettingsPane<StandardModelParams> {
+
+	/**
+	 * Shows the engine and compute device (CPU / GPU) of the loaded model.
+	 */
+	private DLDeviceButton deviceButton;
 
 	/**
 	 * The main pane for the SoundSpot settings.
@@ -145,7 +151,7 @@ public abstract class StandardModelPane extends SettingsPane<StandardModelParams
 			classifierIcon = dlClassifierModel.getModelUI().getIcon();
 		}
 		else {
-			Label classiferInfoLabel = new Label(dlClassifierModel.getName() + " Classifier"); 
+			Label classiferInfoLabel = new Label(dlClassifierModel.getDisplayName() + " Classifier"); 
 			//PamGuiManagerFX.titleFont2style(classiferInfoLabel);
 			classiferInfoLabel.setFont(font);
 			classifierIcon=classiferInfoLabel;
@@ -260,7 +266,15 @@ public abstract class StandardModelPane extends SettingsPane<StandardModelParams
 
 		vBoxHolder = new PamVBox(); 
 		vBoxHolder.setSpacing(5);
-		vBoxHolder.getChildren().addAll(classifierIcon, advSettings, classiferInfoLabel2, predictionGridPane); 
+		//the model title, with the compute device (chip) button in line with it on the right.
+		deviceButton = new DLDeviceButton();
+		PamBorderPane titleRow = new PamBorderPane();
+		titleRow.setLeft(classifierIcon);
+		titleRow.setRight(deviceButton);
+		PamBorderPane.setAlignment(classifierIcon, Pos.CENTER_LEFT);
+		PamBorderPane.setAlignment(deviceButton, Pos.CENTER_RIGHT);
+
+		vBoxHolder.getChildren().addAll(titleRow, advSettings, classiferInfoLabel2, predictionGridPane); 
 		
 		mainPane.setCenter(vBoxHolder);
 
@@ -437,6 +451,11 @@ public abstract class StandardModelPane extends SettingsPane<StandardModelParams
 		}
 		
 		setClassNames(paramsClone);
+
+		//describe the engine and device of the loaded model.
+		if (deviceButton != null) {
+			deviceButton.setModel(dlClassifierModel.getDJLModel());
+		}
 
 		usedefaultSeg.setSelected(paramsClone.useDefaultSegLen); 
 		defaultSegmentLenChanged();

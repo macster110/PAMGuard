@@ -490,9 +490,13 @@ public final class TorchGpuInfo {
 		String torch = getPyTorchVersion();
 		String cudaNeed = getRequiredCudaVersion(torch);
 		sb.append("PyTorch: ").append(torch).append(" (Deep Java Library ").append(getDJLVersion()).append(")\n");
-		sb.append("Compatible CUDA: ").append(cudaNeed == null ? "unknown" : cudaNeed + " or newer").append("\n");
-		String cudaRt = getCudaRuntimeVersion();
-		sb.append("Installed CUDA toolkit: ").append(cudaRt == null ? "not found" : cudaRt).append("\n");
+		//CUDA (NVIDIA GPUs) does not apply on a Mac.
+		boolean mac = System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
+		if (!mac) {
+			sb.append("Compatible CUDA: ").append(cudaNeed == null ? "unknown" : cudaNeed + " or newer").append("\n");
+			String cudaRt = getCudaRuntimeVersion();
+			sb.append("Installed CUDA toolkit: ").append(cudaRt == null ? "not found" : cudaRt).append("\n");
+		}
 
 		List<GpuDevice> gpuList = getGPUs();
 		if (gpuList.isEmpty()) {

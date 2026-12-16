@@ -92,6 +92,15 @@ public interface DLClassiferModel {
 	public String getName();
 
 	/**
+	 * The model name to show in the user interface. Defaults to {@link #getName()},
+	 * which is also used to identify the model in saved settings so must not change.
+	 * @return the display name.
+	 */
+	public default String getDisplayName() {
+		return getName();
+	}
+
+	/**
 	 * The underlying Deep Java Library model, which says which engine (e.g.
 	 * PyTorch or TensorFlow) and device (CPU or GPU) the model runs on.
 	 * @return the DJL model, or null if none is loaded or the model does not use DJL.
