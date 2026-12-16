@@ -179,4 +179,10 @@ public class SoundSpotWorker extends DLModelWorker<StandardPrediction> {
 	}
 
 
+
+	@Override
+	public ai.djl.Model getDJLModel() {
+		return soundSpotModel == null ? null : soundSpotModel.getModel();
+	}
+
 }

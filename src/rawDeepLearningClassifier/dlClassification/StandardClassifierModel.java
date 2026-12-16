@@ -329,6 +329,12 @@ public abstract class StandardClassifierModel implements DLClassiferModel, PamSe
 	 */
 	public abstract  DLModelWorker<? extends PredictionResult> getDLWorker(); 
 
+	@Override
+	public ai.djl.Model getDJLModel() {
+		DLModelWorker<? extends PredictionResult> worker = getDLWorker();
+		return worker == null ? null : worker.getDJLModel();
+	}
+
 	/**
 	 * Get the sound spot worker. 
 	 * @return the sound spot worker. 

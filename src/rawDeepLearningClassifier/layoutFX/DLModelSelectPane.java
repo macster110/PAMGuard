@@ -94,6 +94,11 @@ public class DLModelSelectPane extends PamBorderPane {
 	DLClassiferModel currentClassifierModel;
 
 	/**
+	 * Shows the engine and compute device of the loaded model.
+	 */
+	private DLDeviceButton deviceButton;
+
+	/**
 	 * The default models. 
 	 */
 	private DefaultModels defaultModels;
@@ -285,14 +290,26 @@ public class DLModelSelectPane extends PamBorderPane {
 
 		PamHBox hBox = new PamHBox(); 
 		hBox.setSpacing(5);
-		//shows the PyTorch / CUDA / GPU set up - the same button as the Deep Whistle module.
-		DLDeviceButton deviceButton = new DLDeviceButton();
-
-		hBox.getChildren().addAll(modelLoadIndicator, pathLabel, urlButton, pamButton, defaults, deviceButton); 
+		hBox.getChildren().addAll(modelLoadIndicator, pathLabel, urlButton, pamButton, defaults); 
 		hBox.setAlignment(Pos.CENTER_RIGHT);
 		PamHBox.setHgrow(pathLabel, Priority.ALWAYS);
 
-		return hBox; 
+		//shows the engine, device and PyTorch / CUDA / GPU set up of the loaded model - the
+		//same button as the Deep Whistle module. Below the model buttons, and only shown once
+		//a model is loaded because whether the GPU can be used depends on the model.
+		deviceButton = new DLDeviceButton();
+		PamHBox deviceBox = new PamHBox();
+		deviceBox.setAlignment(Pos.CENTER_RIGHT);
+		deviceBox.getChildren().add(deviceButton);
+		deviceBox.visibleProperty().bind(deviceButton.visibleProperty());
+		deviceBox.managedProperty().bind(deviceButton.visibleProperty());
+		deviceButton.setVisible(false);
+
+		PamVBox holder = new PamVBox();
+		holder.setSpacing(2);
+		holder.getChildren().addAll(hBox, deviceBox);
+
+		return holder; 
 	}
 
 	/**
@@ -446,6 +463,8 @@ public class DLModelSelectPane extends PamBorderPane {
 		
 		pathLabel.setGraphic(null);
 
+		updateDeviceButton(status);
+
 		if (currentClassifierModel == null) {
 			//no frameowrk could be selected for the model. 
 			pathLabel.setGraphic(createErrorIcon(DLStatus.NO_MODEL_LOADED));
@@ -468,6 +487,32 @@ public class DLModelSelectPane extends PamBorderPane {
 			pathLabel.setTooltip(createProcessorTooltip(status));
 		}
 
+	}
+
+	/**
+	 * Show the compute device button only when a model is loaded, and tell it
+	 * which model so it can describe the model's engine and device.
+	 *
+	 * @param status the current model load status.
+	 */
+	private void updateDeviceButton(DLStatus status) {
+		if (deviceButton == null) return;
+		boolean loaded = currentClassifierModel != null
+				&& !currentClassifierModel.getModelStatus().isError()
+				&& (status == null || !status.isError());
+		ai.djl.Model djlModel = null;
+		if (loaded) {
+			try {
+				djlModel = currentClassifierModel.getDJLModel();
+			}
+			catch (Throwable e) {
+				djlModel = null;
+			}
+		}
+		deviceButton.setVisible(loaded);
+		if (loaded) {
+			deviceButton.setModel(djlModel);
+		}
 	}
 
 	/**

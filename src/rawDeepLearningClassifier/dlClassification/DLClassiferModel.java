@@ -92,6 +92,15 @@ public interface DLClassiferModel {
 	public String getName();
 
 	/**
+	 * The underlying Deep Java Library model, which says which engine (e.g.
+	 * PyTorch or TensorFlow) and device (CPU or GPU) the model runs on.
+	 * @return the DJL model, or null if none is loaded or the model does not use DJL.
+	 */
+	public default ai.djl.Model getDJLModel() {
+		return null;
+	}
+
+	/**
 	 * Get any UI components for the model. Can be null.
 	 * 
 	 * @return UI components for the model.

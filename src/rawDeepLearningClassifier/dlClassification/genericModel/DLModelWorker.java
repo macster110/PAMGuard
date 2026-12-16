@@ -238,6 +238,15 @@ public abstract class DLModelWorker<T> {
 	 */
 	public abstract void closeModel();
 
+	/**
+	 * The underlying Deep Java Library model, which says which engine (e.g.
+	 * PyTorch or TensorFlow) and device (CPU or GPU) the model runs on.
+	 * @return the DJL model, or null if no model is loaded or it is not a DJL model.
+	 */
+	public ai.djl.Model getDJLModel() {
+		return null;
+	}
+
 	//	public SoundSpotResult makeModelResult(Tensor output) {
 	//
 	//		//grab the results. 

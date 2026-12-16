@@ -195,4 +195,10 @@ public class GenericModelWorker extends DLModelWorker<StandardPrediction> {
 		return genericModel==null;
 	}
 
+
+	@Override
+	public ai.djl.Model getDJLModel() {
+		return genericModel == null ? null : genericModel.getModel();
+	}
+
 }

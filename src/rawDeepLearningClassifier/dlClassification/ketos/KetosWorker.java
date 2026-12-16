@@ -231,4 +231,10 @@ public class KetosWorker extends DLModelWorker<StandardPrediction> {
 	}
 
 
+
+	@Override
+	public ai.djl.Model getDJLModel() {
+		return ketosModel == null ? null : ketosModel.getModel();
+	}
+
 }

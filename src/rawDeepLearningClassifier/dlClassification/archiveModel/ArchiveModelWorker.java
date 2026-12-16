@@ -290,4 +290,10 @@ public class ArchiveModelWorker extends GenericModelWorker {
 	}
 
 
+
+	@Override
+	public ai.djl.Model getDJLModel() {
+		return dlModel == null ? null : dlModel.getModel();
+	}
+
 }

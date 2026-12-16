@@ -45,6 +45,12 @@ public class DLDeviceButton extends PamButton {
 	 */
 	private volatile String lastSummary = null;
 
+	/**
+	 * The loaded model, if any. Whether a GPU can be used depends on the model's
+	 * engine (PyTorch, TensorFlow...), so when set the summary describes it.
+	 */
+	private volatile ai.djl.Model model = null;
+
 	public DLDeviceButton() {
 		super();
 		setGraphic(PamGlyphDude.createPamIcon("mdi2c-chip", PamGuiManagerFX.iconSize));
@@ -78,7 +84,7 @@ public class DLDeviceButton extends PamButton {
 		Thread t = new Thread(() -> {
 			String summary;
 			try {
-				summary = TorchGpuInfo.getSummary();
+				summary = buildSummary(model);
 			}
 			catch (Throwable ex) {
 				summary = "Could not read the PyTorch / GPU information: " + ex.getMessage();
@@ -89,6 +95,69 @@ public class DLDeviceButton extends PamButton {
 		}, "Deep learning device check");
 		t.setDaemon(true);
 		t.start();
+	}
+
+	/**
+	 * Set the loaded model so the summary shows the engine and device it uses.
+	 *
+	 * @param model - the Deep Java Library model, or null for the general
+	 *              PyTorch summary.
+	 */
+	public void setModel(ai.djl.Model model) {
+		this.model = model;
+		lastSummary = null;
+		refresh(text -> tooltip.setText(TITLE + "\n" + text));
+	}
+
+	/**
+	 * The summary for a model: its engine and the device it runs on, followed by
+	 * the PyTorch / CUDA / GPU summary for PyTorch models, or the GPUs found for
+	 * other engines.
+	 *
+	 * @param model - the model or null.
+	 * @return the summary text.
+	 */
+	private static String buildSummary(ai.djl.Model model) {
+		if (model == null) {
+			return TorchGpuInfo.getSummary();
+		}
+		StringBuilder sb = new StringBuilder();
+		String engineName = "unknown";
+		try {
+			ai.djl.engine.Engine engine = model.getNDManager().getEngine();
+			engineName = engine.getEngineName();
+			sb.append("Model engine: ").append(engineName).append(" ").append(engine.getVersion()).append("\n");
+			ai.djl.Device device = model.getNDManager().getDevice();
+			sb.append("Model running on: ").append(describeDevice(device)).append("\n");
+		}
+		catch (Throwable e) {
+			sb.append("Model engine: could not be read (").append(e.getMessage()).append(")\n");
+		}
+		if (TorchGpuInfo.PYTORCH_ENGINE.equals(engineName)) {
+			sb.append("\n").append(TorchGpuInfo.getSummary());
+		}
+		else {
+			java.util.List<TorchGpuInfo.GpuDevice> gpus = TorchGpuInfo.getGPUs();
+			if (gpus.isEmpty()) {
+				sb.append("GPU: none detected\n");
+			}
+			for (TorchGpuInfo.GpuDevice g : gpus) {
+				sb.append("GPU: ").append(g.name).append("\n");
+			}
+		}
+		return sb.toString().trim();
+	}
+
+	/**
+	 * @return a readable description of a DJL device.
+	 */
+	private static String describeDevice(ai.djl.Device device) {
+		if (device == null) return "unknown";
+		String type = device.getDeviceType();
+		if ("mps".equals(type)) return "Apple GPU (MPS)";
+		if (device.isGpu()) return "NVIDIA GPU (CUDA) " + device.getDeviceId();
+		if ("cpu".equals(type)) return "CPU";
+		return device.toString();
 	}
 
 	/**
