@@ -45,6 +45,12 @@ public class DLDeviceButton extends PamButton {
 			+ "folder is on the PATH. Run nvidia-smi to see the newest CUDA version your driver supports. "
 			+ "Set the environment variable PYTORCH_FLAVOR=cpu to always use the CPU.";
 
+	private static final String NORMAL_STYLE = "-fx-background-color: transparent; "
+			+ "-fx-border-color: transparent; -fx-padding: 2; -fx-background-radius: 4;";
+
+	private static final String HOVER_STYLE = "-fx-background-color: rgba(128,128,128,0.3); "
+			+ "-fx-border-color: transparent; -fx-padding: 2; -fx-background-radius: 4;";
+
 	private final Tooltip tooltip;
 
 	/**
@@ -63,7 +69,9 @@ public class DLDeviceButton extends PamButton {
 		setGraphic(PamGlyphDude.createPamIcon("mdi2c-chip", PamGuiManagerFX.iconSize));
 		getStyleClass().add("icon-button"); //keeps the button small
 		//no border or background, so it reads as an information button rather than an action.
-		setStyle("-fx-background-color: transparent; -fx-border-color: transparent; -fx-padding: 2;");
+		//A grey highlight shows on hover; translucent so it suits light and dark schemes.
+		setStyle(NORMAL_STYLE);
+		hoverProperty().addListener((obs, was, hover) -> setStyle(hover ? HOVER_STYLE : NORMAL_STYLE));
 
 		//use the tooltip's own text so the theme's tooltip colours apply.
 		tooltip = new Tooltip(TITLE + "\n" + CHECKING);
